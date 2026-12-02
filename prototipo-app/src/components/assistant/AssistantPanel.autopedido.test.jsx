@@ -90,7 +90,7 @@ beforeEach(() => {
     'POST /agent/offer': 204,
     'GET /profile/*': (req) => (req.path.endsWith('/autonomia') ? fixture('profile-autonomia') : undefined),
     'DELETE /profile/*': () => ({ ...fixture('profile-autonomia'), modo: 'revisar', tiendas: [], tope: null }),
-    'POST /orders': () => ordersReply,
+    'POST /orders': () => (typeof ordersReply === 'function' ? ordersReply() : ordersReply),
   })
   api.health.mockResolvedValue({})
   api.profile.mockResolvedValue({ interests: [] })
@@ -161,6 +161,22 @@ describe('pedir por mí', () => {
     await advance(0)
     await advance(0)
     expect(screen.getByText('Esta vez lo revisas tú: pasa tu tope de $20.000 por pedido.')).toBeTruthy()
+    expect(demoOrders).toHaveLength(0)
+  })
+
+  test('con la API llena después de los reintentos, dice que hay mucha gente y queda para revisar', async () => {
+    api.ask.mockResolvedValue(fixture('agent-ask-autopedido'))
+    ordersReply = () =>
+      new Response(JSON.stringify({ detail: 'Hay mucha gente ahora; intenta en unos segundos.' }), {
+        status: 503,
+        headers: { 'content-type': 'application/json', 'retry-after': '2' },
+      })
+    await ask('pide lo de siempre')
+    await advance(UNDO_MS)
+    await advance(8000) // los reintentos de sendOrder: 1, 2 y 4 s
+    await advance(0)
+    expect(orderCalls()).toHaveLength(4)
+    expect(screen.getByText('Esta vez lo revisas tú: hay mucha gente probando la app y no pude enviarlo.')).toBeTruthy()
     expect(demoOrders).toHaveLength(0)
   })
 
