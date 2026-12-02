@@ -136,6 +136,9 @@
 /* El selector de serie hace de leyenda, arriba del gráfico */
 .chart-picker {
   justify-self: start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 
 /* El embudo: un bloque por modo de la app */

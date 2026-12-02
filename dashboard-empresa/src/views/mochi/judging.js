@@ -43,7 +43,7 @@ async function request(path, options) {
   if (response.status === 403 && options?.method === 'PUT') {
     throw new JudgingError(READ_ONLY_MESSAGE, { readOnly: true })
   }
-  if (!response.ok) throw new JudgingError('Algo falló al conectarnos.')
+  if (!response.ok) throw new JudgingError('Algo falló. Prueba de nuevo.')
   return response.json()
 }
 

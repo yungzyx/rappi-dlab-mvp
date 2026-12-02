@@ -85,5 +85,5 @@ export const RISK_STATUS = {
 /** "04-11-2026 y 25-11-2026": cuándo se guardaron las respuestas que se ven, sin repetir; '' si ninguna lo dice. */
 export function describeSavedDates(fallbacks) {
   const dates = fallbacks.filter((fallback) => fallback.guardado?.fecha).map((f) => formatDate(f.guardado.fecha))
-  return joinList([...new Set(dates)])
+  return joinList([...new Set(dates)].map((date) => `el ${date}`))
 }

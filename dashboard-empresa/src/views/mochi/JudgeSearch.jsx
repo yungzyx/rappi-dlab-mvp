@@ -236,6 +236,15 @@ function Judging({ judge, onChangeJudge }) {
               {current !== undefined && <> · lo juzgaste "{verdictLabel(current)}"</>}
             </p>
             <PairCard key={pair.id} pair={pair} />
+            {readOnly && (
+              <div className="state" role="alert">
+                <strong>{READ_ONLY_MESSAGE}</strong>
+                <p>
+                  Puedes recorrer los pares con "Anterior" y "Saltar", pero los botones quedan apagados: lo que marques
+                  no quedaría guardado.
+                </p>
+              </div>
+            )}
             <div className="judge-verdicts" role="group" aria-label="¿Sirve este resultado para esa búsqueda?">
               {VERDICTS.map((verdict) => (
                 <button
@@ -256,15 +265,6 @@ function Judging({ judge, onChangeJudge }) {
                 </button>
               ))}
             </div>
-            {readOnly && (
-              <div className="state" role="alert">
-                <strong>{READ_ONLY_MESSAGE}</strong>
-                <p>
-                  Puedes recorrer los pares con "Anterior" y "Saltar", pero los botones quedan apagados: lo que marques
-                  no quedaría guardado.
-                </p>
-              </div>
-            )}
             {saveError && (
               <p className="judge-error" role="alert">
                 {saveError}

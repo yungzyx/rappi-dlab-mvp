@@ -100,6 +100,8 @@ export function LineChart({ points, format, tickFormat = format, label, tall = 2
         onPointerDown={pick}
         onPointerMove={pick}
         onPointerLeave={(event) => event.pointerType !== 'touch' && setHover(null)}
+        // Deslizar la página con el dedo sobre el gráfico cancela el puntero: la lectura vuelve a la última semana.
+        onPointerCancel={() => setHover(null)}
       >
         {width > 0 && (
           <svg width={width} height={height} aria-hidden="true">

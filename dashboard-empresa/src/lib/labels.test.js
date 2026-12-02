@@ -80,7 +80,7 @@ describe('describeSavedDates', () => {
         { guardado: early },
         { guardado: { origen: 'a mano', fecha: '2026-11-25' } },
       ]),
-    ).toBe('04-11-2026 y 25-11-2026')
+    ).toBe('el 04-11-2026 y el 25-11-2026')
   })
 
   test('says nothing when no saved response has a date', () => {
