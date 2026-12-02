@@ -295,6 +295,9 @@ describe('la guía del panel', () => {
     place('venta-cruzada', 56)
     await wait(450)
     expect(title()).toBe('Aquí está "Dónde está la venta cruzada".')
+    await click('Siguiente') // un segundo toque justo al llegar (el mismo botón): no se salta la explicación
+    expect(title()).toBe('Aquí está "Dónde está la venta cruzada".')
+    await wait(600)
     await click('Siguiente')
     expect(title()).toBe('Toca "Mochi" arriba y baja hasta "Lo que ofrece Mochi".')
     expect(document.activeElement).toBe(shortcut) // el foco sigue en el mismo botón

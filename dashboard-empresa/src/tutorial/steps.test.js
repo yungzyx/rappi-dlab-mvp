@@ -96,7 +96,7 @@ describe('instruction', () => {
 
   test('step 7 with "Simulados" says the difference comes from the example data, not from Mochi', () => {
     expect(stepNote(step('hipotesis'), 'synthetic')).toBe(
-      'Con "Simulados", la diferencia la pone el generador de datos de ejemplo: puede salir positiva o negativa y no dice nada de Mochi. La respuesta real sale del piloto.',
+      'Con "Simulados", si se ven dos grupos, la diferencia entre ellos la pone el generador de datos de ejemplo: puede salir positiva o negativa y no dice nada de Mochi. La respuesta real sale del piloto.',
     )
   })
 

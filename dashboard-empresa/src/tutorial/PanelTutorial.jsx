@@ -7,6 +7,9 @@ import { useArrival } from './useArrival.js'
 import './tutorial.css'
 
 const HIGHLIGHT_MS = 2400
+// Tras llegar con el atajo, el mismo botón pasa de "Llévame" a "Siguiente": un segundo toque impaciente no se salta la
+// explicación.
+const SHORTCUT_GUARD_MS = 600
 
 /**
  * La tarjeta de la guía (abierta: `step` es el paso). No es modal y no mueve el panel: dice qué tocar y la persona
@@ -25,6 +28,7 @@ export function PanelTutorial({ step, source, view, tab, views, onStep, onShow, 
   const back = useRef(false)
   const opened = useRef(false)
   const scroller = useRef(null)
+  const guarded = useRef(false)
   const wide = useMediaQuery(SIDEBAR)
   const short = useMediaQuery(SHORT_VIEW_NAMES)
   // La llegada a la sección de un paso: { step, shortcut }; mientras es la del paso abierto, la tarjeta dice "¡Bien!".
@@ -55,7 +59,12 @@ export function PanelTutorial({ step, source, view, tab, views, onStep, onShow, 
     card,
     back,
     paused: confirming,
-    onArrive: (shortcut) => setArrival({ step, shortcut }),
+    onArrive: (shortcut) => {
+      // Si el foco estaba en la tarjeta ("Saltar" desaparece al llegar), pasa a "Siguiente".
+      keepFocus.current = card.current.contains(document.activeElement)
+      guarded.current = shortcut
+      setArrival({ step, shortcut })
+    },
     onSide: (where) => setSide(`${step}:${where}`),
   })
 
@@ -63,7 +72,7 @@ export function PanelTutorial({ step, source, view, tab, views, onStep, onShow, 
   // ventana) se mira si queda texto más abajo.
   useLayoutEffect(() => {
     scroller.current.scrollTop = 0
-  }, [step, done])
+  }, [step, done, confirming])
   const measure = () => {
     const box = scroller.current
     setMore(box.scrollHeight - box.scrollTop - box.clientHeight > 1)
@@ -98,6 +107,20 @@ export function PanelTutorial({ step, source, view, tab, views, onStep, onShow, 
     opened.current = true
     keepFocus.current = false
   }, [step, first])
+
+  useEffect(() => {
+    if (!confirming) return undefined
+    const timer = setTimeout(() => (guarded.current = false), SHORTCUT_GUARD_MS)
+    return () => clearTimeout(timer)
+  }, [confirming])
+
+  // Al llegar, "Saltar" desaparece: si tenía el foco, lo toma "Siguiente" (si no, el foco queda en la página).
+  useEffect(() => {
+    if (confirming && keepFocus.current && !card.current.contains(document.activeElement)) {
+      advance.current.focus({ preventScroll: true })
+    }
+    keepFocus.current = false
+  }, [confirming])
 
   // Escape cierra la guía desde cualquier parte de la página; con una ayuda abierta, cierra solo la ayuda (se mira en
   // la captura, antes de que la ayuda se cierre con el mismo Escape).
@@ -205,8 +228,9 @@ export function PanelTutorial({ step, source, view, tab, views, onStep, onShow, 
               card.current.focus({ preventScroll: true })
               go(1)
             } else if (done) close()
-            else if (confirming) go(step + 1)
-            else {
+            else if (confirming) {
+              if (!guarded.current) go(step + 1)
+            } else {
               expectShortcut()
               onShow(step)
             }

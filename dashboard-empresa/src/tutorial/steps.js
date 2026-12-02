@@ -96,7 +96,7 @@ export const STEPS = [
     ],
     // Con los simulados, la H1 puede mostrar una diferencia negativa: que no se lea como que Mochi empeora la retención.
     notes: {
-      synthetic: `Con "Simulados", la diferencia la pone el generador de datos de ejemplo: puede salir positiva o negativa y no dice nada de ${AGENT_NAME}. La respuesta real sale del piloto.`,
+      synthetic: `Con "Simulados", si se ven dos grupos, la diferencia entre ellos la pone el generador de datos de ejemplo: puede salir positiva o negativa y no dice nada de ${AGENT_NAME}. La respuesta real sale del piloto.`,
     },
   },
   {
