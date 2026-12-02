@@ -90,6 +90,45 @@
   color: var(--ink-3);
 }
 
+.masthead-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* "Guía": una cápsula como el botón del tema, con 44 px para tocar (el área de toque crece hacia arriba y abajo) */
+.guide-button {
+  position: relative;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--ink-2);
+  background: var(--surface-sunken);
+  transition:
+    color var(--duration-fast),
+    background var(--duration-fast),
+    box-shadow var(--duration-fast);
+}
+
+.guide-button::after {
+  content: '';
+  position: absolute;
+  inset: -6px -2px;
+}
+
+.guide-button:hover {
+  color: var(--ink);
+  background: var(--glass-bright);
+  box-shadow: var(--glass);
+}
+
+.guide-button:active {
+  transform: scale(0.96);
+}
+
 .icon-button {
   display: grid;
   flex: none;
@@ -537,16 +576,25 @@
     backdrop-filter: var(--glass-blur);
   }
 
-  /* El logo arriba y, debajo, qué es el panel; el tema, en la esquina */
+  /* El logo arriba y, debajo y a todo el ancho, qué es el panel; la guía y el tema, en la esquina */
   .masthead {
-    align-items: flex-start;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    row-gap: var(--space-3);
     padding-inline: var(--space-2) 2px;
   }
 
   .brand {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--space-3);
+    display: contents;
+  }
+
+  .masthead-actions {
+    grid-area: 1 / 2;
+  }
+
+  .brand-text {
+    grid-column: 1 / -1;
   }
 
   .brand-logo {

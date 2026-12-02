@@ -1,6 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 
 const STORAGE_KEY = 'panel-empresa:tema'
+const VISIT_KEY = 'panel-empresa:tema-visita'
 const DARK_QUERY = '(prefers-color-scheme: dark)'
 
 // ?tema=claro u ?tema=oscuro en la dirección (p. ej. el QR de una presentación) fija el tema como el botón.
@@ -17,6 +18,19 @@ export function storedTheme() {
   }
 }
 
+/**
+ * El tema de esta visita: el claro si se entró por /tutorial sin tema elegido (public/tema.js lo anota en
+ * sessionStorage), o null. No es una elección: no se guarda.
+ */
+export function visitTheme() {
+  try {
+    if (sessionStorage.getItem(VISIT_KEY) === 'light') return 'light'
+  } catch {
+    // sin almacenamiento: solo la dirección
+  }
+  return /\/tutorial\/?$/.test(window.location.pathname) ? 'light' : null
+}
+
 function subscribeSystem(listener) {
   const query = window.matchMedia?.(DARK_QUERY)
   query?.addEventListener('change', listener)
@@ -27,7 +41,7 @@ const systemPrefersDark = () => window.matchMedia?.(DARK_QUERY).matches ?? false
 
 /** Tema efectivo ('light' | 'dark') y un toggle que fija la preferencia del usuario sobre la del sistema. */
 export function useTheme() {
-  const [chosen, setChosen] = useState(storedTheme)
+  const [chosen, setChosen] = useState(() => storedTheme() ?? visitTheme())
   const prefersDark = useSyncExternalStore(subscribeSystem, systemPrefersDark)
   const theme = chosen ?? (prefersDark ? 'dark' : 'light')
 

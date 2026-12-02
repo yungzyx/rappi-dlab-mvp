@@ -10,6 +10,20 @@ try {
 } catch {
   // Sin almacenamiento se sigue al sistema (o al de la dirección).
 }
+// En /tutorial (el QR de la presentación), sin tema en la dirección ni elegido: el claro, solo por esta visita
+// (sessionStorage; no se guarda como elección y la próxima vez se sigue al sistema). Dura aunque la guía saque
+// "tutorial" de la dirección (src/tutorial/) y se recargue; src/lib/useTheme.js lo lee igual.
+if (!document.documentElement.dataset.theme) {
+  const tutorial = /\/tutorial\/?$/.test(location.pathname)
+  let visit = tutorial
+  try {
+    if (tutorial) sessionStorage.setItem('panel-empresa:tema-visita', 'light')
+    visit = sessionStorage.getItem('panel-empresa:tema-visita') === 'light'
+  } catch {
+    // sin almacenamiento: solo en /tutorial
+  }
+  if (visit) document.documentElement.dataset.theme = 'light'
+}
 // Aplicado y guardado, se saca de la dirección: si no, el botón de tema no duraba (cada recarga volvía al de la
 // dirección) y un enlace copiado lo arrastraba. Sin almacenamiento se queda: useTheme.js lo lee de ahí.
 let saved = false

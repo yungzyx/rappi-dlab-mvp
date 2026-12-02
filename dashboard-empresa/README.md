@@ -161,6 +161,10 @@ Todas las vistas tienen versión móvil (sin scroll horizontal; las tablas pasan
 
 *Resumen en móvil y Retención y venta cruzada en tema oscuro.*
 
+## La guía (`/panel/tutorial`)
+
+Para quien llega por el QR de la presentación: `dlab-mvp.com/panel/tutorial` abre el panel en claro (sin guardarlo como su elección) con una guía de 8 pasos que instruye y deja navegar: no mueve el panel. Después de presentar la fuente de datos, cada paso dice qué tocar y hasta dónde bajar, con los nombres que se ven (en el celular, "Clientes" arriba; en pantalla ancha, "Retención y venta cruzada" a la izquierda), y una línea de qué muestra la sección: "Cómo va", "Qué decidir", la venta cruzada, lo que ofrece Mochi, lo que buscan y no encuentran y las tres hipótesis. Cuando el título de la sección se ve entero sobre la tarjeta, la guía la marca, dice "¡Bien!" y sigue; si la persona pasó de largo, dice "Sube hasta". Una sección que ya estaba a la vista al empezar el paso no lo salta: cuenta si la persona se desplaza o tras unos segundos (con "Atrás", solo si se va y vuelve). "Llévame" es el atajo: abre la vista y llega a la sección. El último paso pide cambiar la fuente a "Prototipo"; hecho eso, quedan "Terminar" y "Probar la app" (`/tutorial`, solo con el panel bajo `/panel/`, como en el sitio). Cada paso recuerda qué tan lejos están las cifras de ser evidencia: de ejemplo con "Simulados", pocas personas con "Prototipo". La tarjeta va abajo en el celular (hasta 45 % del alto) y en la esquina en pantalla ancha; la página se desplaza y se toca igual detrás. La dirección queda en `/panel/` y una recarga sigue en el mismo paso; el botón "Guía" del encabezado la empieza de nuevo. No toca los datos (a diferencia de "Ver cómo funciona"). Código en `src/tutorial/` (la llegada, en `useArrival.js`).
+
 ## Panel en un solo HTML
 
 "Panel de negocio (demo).html" es el panel en un archivo que abre con doble clic, sin la API ni internet, y funciona como el de verdad: las cuatro vistas, las dos fuentes, los enlaces del Resumen, las tablas con "Ver tabla" y "Ver las N", y el tema claro u oscuro, todo con las respuestas de la API grabadas adentro (con las fuentes y los íconos). Se arma en dos pasos, desde una API propia sobre una **copia** de la base (`rappi_staging`), nunca sobre `rappi` ni en el puerto 8000:
@@ -208,6 +212,7 @@ src/
 │   ├── mochi/              Mochi y búsquedas: ofertas (offers.js), motor (motor.js) y demanda (demand.js)
 │   └── experiments/        Experimentos: las tres hipótesis y la adopción (Hypotheses.jsx, hypotheses.js), cuánto vale la meta (GoalValue.jsx, goalValue.js) y una tabla por experimento (etiquetas en experiments.js)
 ├── demo/                   "Ver cómo funciona" (solo en el panel en un solo HTML): el recorrido (tour.js) y su tarjeta
+├── tutorial/               la guía de /panel/tutorial y del botón "Guía": los pasos (steps.js) y su tarjeta
 ├── fixtures/               respuestas de ejemplo de la API para los tests; sin-conexion/, las que se ven sin la API
 ├── styles/                 tokens, estilos globales y shared.css (marca y pie, compartidos con la presentación)
 └── test/                   API falsa para los tests de render

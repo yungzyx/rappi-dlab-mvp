@@ -352,8 +352,9 @@ export function MochiView({ source, tab }) {
             help={
               <p>
                 Cada búsqueda o pregunta a {AGENT_NAME} sin resultado es demanda que el catálogo no cubre: qué falta,
-                dónde y para cuántas personas. La demanda se agrupa cuando la pidieron 5 o más personas. Nunca se
-                muestra el texto que escribió la persona ni un concepto sensible.
+                dónde y para cuántas personas. La demanda aparece cuando la pidieron 5 o más personas: por concepto o,
+                si no se reconoce ninguno, con lo buscado tal cual (en minúsculas). Nunca se muestra un concepto
+                sensible.
               </p>
             }
           >

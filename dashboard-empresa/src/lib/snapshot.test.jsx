@@ -133,6 +133,29 @@ describe('Ver cómo funciona', () => {
     expect(await planRow()).toEqual(['1', '1'])
     expect(globalThis.fetch).not.toHaveBeenCalled()
   })
+
+  test('the guide of the panel takes its corner: it hides "Ver cómo funciona" and goes back to the photo', async () => {
+    window.history.replaceState(null, '', '/')
+    sessionStorage.clear()
+    vi.stubGlobal('fetch', vi.fn())
+    await renderWithData(<App />)
+
+    await act(async () => fireEvent.click(await screen.findByRole('button', { name: 'Ver cómo funciona' })))
+    const tour = screen.getByRole('complementary', { name: 'Ver cómo funciona' })
+    await act(async () => fireEvent.click(within(tour).getByRole('button', { name: 'Empezar' })))
+    expect(await planRow()).toEqual(['2', '1']) // con un evento de ejemplo
+
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Ver la guía del panel' })))
+    const guide = screen.getByRole('dialog', { name: 'Guía del panel' })
+    expect(within(guide).getByRole('heading', { name: 'Lo que ve Rappi del MVP' })).toBeTruthy()
+    expect(screen.queryByRole('complementary', { name: 'Ver cómo funciona' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Ver cómo funciona' })).toBeNull()
+    expect(await planRow()).toEqual(['1', '1']) // la guía no cambia los datos: vuelve a la foto
+
+    await act(async () => fireEvent.keyDown(document.body, { key: 'Escape' }))
+    expect(await screen.findByRole('button', { name: 'Ver cómo funciona' })).toBeTruthy()
+    sessionStorage.clear()
+  })
 })
 
 describe('PANEL_METRICS', () => {
