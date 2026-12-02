@@ -1176,9 +1176,23 @@ concepts = ["vino", "espumante", "chocolates", "quesos", "flores-regalos"]
 id = "animo"
 name = "Un mimo"
 emoji = "💛"
-keywords = ["triste", "estoy triste", "bajoneado", "bajoneada", "bajon", "necesito animo", "mal dia", "mal día"]
+# "bajon" solo no (02-12-2026): en Chile "el bajón" es el hambre de comida contundente (ocasión bajon); "bajoneado" y
+# "bajón de ánimo" sí son ánimo.
+keywords = ["triste", "estoy triste", "bajoneado", "bajoneada", "bajon de animo", "con la depre", "necesito animo", "mal dia", "mal día"]
 concepts = ["chocolates", "helados", "golosinas", "snacks-salados"]
 vertical = "chocolateria"  # por surtido ganaba Licores
+
+[[occasion]]
+id = "bajon"
+name = "Comida de bajón"
+emoji = "🍟"
+# "algo para el bajón" era "un mimo" en chocolaterías. El bajón es el antojo de comida chatarra y contundente: se pide
+# hecha. Sin alcohol ni nada de salud. Lo nombrado gana ("helado para el bajón" sigue siendo helado). Solo la palabra:
+# una frase más larga le ganaba a otra ocasión dicha junto ("algo dulce para el bajón" es antojo).
+keywords = ["bajon"]
+concepts = ["hamburguesa", "pizza", "sandwiches", "picoteo", "pollo-preparado", "empanadas"]
+vertical = "restaurantes"
+plan = false
 
 [[occasion]]
 id = "regalo-nino"

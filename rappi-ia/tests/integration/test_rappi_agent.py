@@ -398,6 +398,21 @@ def test_unmet_demand_is_flagged_and_said(rappi_agent):
     assert "No encontré" in r["text"] and "Lo anoté" in r["text"]
 
 
+@pytest.mark.parametrize(
+    ("message", "said"),
+    [
+        ("  Brochetas   de ñandú  ", '"brochetas de ñandú"'),
+        ("lo más barato", '"lo más barato"'),
+        ("champiñones rellenos", '"champiñones rellenos"'),
+    ],
+)
+def test_the_text_repeats_what_was_written(rappi_agent, message, said):
+    """Repetía la consulta con que se busca, sin tildes ni ñ: 'No encontré "lo mas barato"' (QA del 02-12-2026)."""
+    agent, db = rappi_agent
+    r = agent.reply(db, message, Context(vertical="restaurantes"), offer=False)
+    assert not r["products"] and f"No encontré {said} en restaurantes." in r["text"], r["text"]
+
+
 def test_greeting_mentions_only_offerable_interests(rappi_agent):
     """Mochi no saluda con "Veo tu interés en…" de algo sensible, alcohol, salud ni bebé: pasa al siguiente interés."""
     agent, db = rappi_agent

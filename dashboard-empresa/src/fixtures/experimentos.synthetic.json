@@ -100,7 +100,7 @@
           ]
         },
         "id": "ofertas_control",
-        "nota": "Al azar: un sorteo estable con el id de la persona. Control es Mochi apagado: sin la mascota, sin sus ofertas (las que la app pide sola quedan como retenidas) y con el buscador de siempre; conserva \"Para ti\" y el orden de la Home. La diferencia entre los grupos mide el efecto de Mochi cuando cada grupo llega al mínimo del plan de piloto (docs/plan-piloto.md); antes, no es concluyente.",
+        "nota": "Al azar: un sorteo estable con el id de la persona. Control es Mochi apagado: sin la mascota, sin sus ofertas (las que la app pide sola quedan como retenidas) y con el buscador de siempre; conserva \"Para ti\" y el orden de la Home. La diferencia entre los grupos mide el efecto de Mochi cuando cada grupo llega al mínimo de personas del plan de piloto; antes, no es concluyente.",
         "poblacion": {
           "adopcion": {
             "dias": 30,
@@ -389,7 +389,7 @@
     ]
   },
   "guardado": {
-    "fecha": "2026-11-25",
+    "fecha": "2026-12-02",
     "origen": "make contract · simulación chica con semilla fija (40 personas, 8 semanas)"
   },
   "source": "synthetic"

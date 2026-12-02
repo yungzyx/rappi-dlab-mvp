@@ -31,6 +31,9 @@ algo vegano
 algo rico de postre
 quiero algo picante
 algo calentito que hace frío
+# El bajón (02-12): el antojo de comida contundente, el primer ejemplo de la guía; "bajoneado" es ánimo
+algo para el bajón
+estoy bajoneado
 # Dudas
 ¿qué es un poke?
 ¿qué es el ceviche?

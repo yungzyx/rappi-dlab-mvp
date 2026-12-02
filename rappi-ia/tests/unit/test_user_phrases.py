@@ -116,6 +116,9 @@ def test_without_is_not_asking_for_it():
     [
         ("algo barato pa comer", "hambre"),  # "pa" = "para"
         ("estoy triste", "animo"),
+        ("estoy bajoneado", "animo"),
+        ("ando con la depre", "animo"),
+        ("tengo un bajón de ánimo", "animo"),  # el ánimo, no el hambre: la frase gana a "bajon" suelto
         ("mi nieto viene el domingo y quiero comprarle algo", "regalo-nino"),
     ],
 )
@@ -497,3 +500,34 @@ def test_and_another_kind_replaces_the_previous_refinement():
     previous = {"query": "vino tinto uno mas caro", "concepts": ["vino"], "vertical": "licores"}
     intent = U.understand(None, "y blanco?", "licores", previous=previous)
     assert "tinto" not in intent.query and "blanco" in intent.query
+
+
+# QA del 02-12-2026: "algo para el bajón" (el primer ejemplo de la guía) era "un mimo" en chocolaterías. En Chile, el
+# bajón es el antojo de comida contundente; "bajoneado" sigue siendo ánimo.
+@pytest.mark.parametrize("text", ["algo para el bajón", "algo para el bajon", "algo pal bajón", "tengo bajón"])
+def test_the_bajon_is_hearty_food(text):
+    intent = U.understand(None, text, None)
+    assert (intent.kind, intent.occasion, intent.vertical) == ("ocasion", "bajon", "restaurantes"), text
+    assert {"hamburguesa", "pizza", "sandwiches", "picoteo"} <= set(intent.concepts)
+
+
+def test_the_bajon_proposes_nothing_mochi_should_not():
+    """Sin alcohol, +18, salud ni bebé entre sus conceptos: es una ocasión que Mochi también propone."""
+    taxonomy = U.taxonomy
+    concepts = [taxonomy.concepts[c] for c in taxonomy.occasions["bajon"].concepts]
+    assert not any(c.sensitive or c.age_restricted for c in concepts)
+    assert {c.parent for c in concepts} == {"comida"}
+
+
+def test_a_named_product_wins_over_the_bajon():
+    intent = U.understand(None, "helado para el bajón", "supermercado")
+    assert intent.concepts[:1] == ["helados"] and intent.explicit_concepts
+
+
+@pytest.mark.parametrize(
+    ("text", "occasion"),
+    [("algo dulce para el bajón", "antojo"), ("algo para el carrete y el bajón", "carrete")],
+)
+def test_the_bajon_does_not_beat_another_occasion_said_with_it(text, occasion):
+    """Con "para el bajon" como frase, la ocasión más larga ganaba a la otra dicha junto (revisión del 02-12-2026)."""
+    assert U.understand(None, text, "supermercado").occasion == occasion, text
