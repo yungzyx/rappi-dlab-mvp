@@ -118,11 +118,13 @@ API_POOL_MIN = int(os.environ.get("API_POOL_MIN", "2"))
 API_POOL_MAX = int(os.environ.get("API_POOL_MAX", "10"))
 API_POOL_TIMEOUT_S = float(os.environ.get("API_POOL_TIMEOUT_S", "3"))
 
-# Cupos: cuántos requests de cada ruta cara se atienden a la vez en un proceso. Sin cupo, /agent/ask y /agent/offer
-# hacen fila hasta API_CAP_WAIT_S segundos (la Home pide dos ofertas por persona: con 3 personas a la vez, un cupo que
-# rechazaba al tiro dejaba a Mochi callado; una oferta tarda ~35 ms, la fila se vacía rápido); la búsqueda y los
-# pedidos reciben 503 al tiro. Pasada la espera, 503 con Retry-After. Esperar no ocupa una conexión ni un hilo. En el
-# peor caso, 1,5 s de fila + 3 s del pool (API_POOL_TIMEOUT_S) ≈ el tope de 5 s de la app para una oferta.
+# Cupos: cuántos requests de cada ruta cara se atienden a la vez en un proceso. Sin cupo, /agent/ask, /agent/offer y
+# /search hacen fila hasta API_CAP_WAIT_S segundos (la Home pide dos ofertas por persona: con 3 personas a la vez, un
+# cupo que rechazaba al tiro dejaba a Mochi callado; una oferta tarda ~35 ms y una búsqueda caliente 0,1-0,2 s, la fila
+# se vacía rápido; con 50 búsquedas a la vez, la búsqueda que rechazaba al tiro respondía 503 a 42); los pedidos
+# reciben 503 al tiro. Pasada la espera, 503 con Retry-After. Esperar no ocupa una conexión ni un hilo. En el peor
+# caso, 1,5 s de fila + 3 s del pool (API_POOL_TIMEOUT_S) ≈ el tope de 5 s de la app para una oferta (8 s para una
+# búsqueda).
 API_MAX_CONCURRENT_ASK = int(os.environ.get("API_MAX_CONCURRENT_ASK", "4"))
 API_MAX_CONCURRENT_SEARCH = int(os.environ.get("API_MAX_CONCURRENT_SEARCH", "8"))
 API_MAX_CONCURRENT_OFFER = int(os.environ.get("API_MAX_CONCURRENT_OFFER", "4"))

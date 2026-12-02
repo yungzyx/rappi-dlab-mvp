@@ -71,7 +71,7 @@ def test_the_watchdog_searches_go_apart_from_the_visits():
     assert summary.routes["GET /search"].max_ms == 50
     text = log_summary.render(summary).splitlines()
     assert text[1] == "1 peticiones · 0 errores 5xx · 0 sobre 1 s · 0 personas nuevas"
-    assert text[2] == "Mantención del vigilante (no cuenta arriba): 2 búsquedas · 1 sobre 1 s"
+    assert text[2] == "Mantención del vigilante (no cuenta arriba): 2 peticiones · 1 sobre 1 s"
 
 
 def test_a_watchdog_5xx_is_still_an_error():
