@@ -129,6 +129,10 @@ API_MAX_CONCURRENT_OFFER = int(os.environ.get("API_MAX_CONCURRENT_OFFER", "4"))
 API_CAP_WAIT_S = float(os.environ.get("API_CAP_WAIT_S", "1.5"))
 API_MAX_CONCURRENT_ORDERS = int(os.environ.get("API_MAX_CONCURRENT_ORDERS", "4"))
 API_MAX_CONCURRENT_ANALYTICS = int(os.environ.get("API_MAX_CONCURRENT_ANALYTICS", "2"))
+# Caché de las métricas del panel (`GET /analytics/{name}` y `/analytics/catalog`), en la memoria de cada proceso:
+# segundos que una respuesta se sirve sin recalcular. Vencida, se sigue sirviendo mientras una sola petición la
+# recalcula (api/analytics_cache.py). 0 = sin caché (los tests).
+API_ANALYTICS_CACHE_S = float(os.environ.get("API_ANALYTICS_CACHE_S", "60"))
 
 # Cuerpo máximo de un request (413 si se pasa): el mismo orden que el beacon de eventos (512 KB).
 API_MAX_BODY_BYTES = int(os.environ.get("API_MAX_BODY_BYTES", "524288"))
