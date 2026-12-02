@@ -998,7 +998,7 @@ EXPERIMENT_NOTES = {
         f"Al azar: un sorteo estable con el id de la persona. Control es {config.AGENT_NAME} apagado: sin la mascota, "
         f"sin sus ofertas (las que la app pide sola quedan como retenidas) y con el buscador de siempre; conserva "
         f'"Para ti" y el orden de la Home. La diferencia entre los grupos mide el efecto de {config.AGENT_NAME} cuando '
-        "cada grupo llega al mínimo del plan de piloto (docs/plan-piloto.md); antes, no es concluyente."
+        "cada grupo llega al mínimo de personas del plan de piloto; antes, no es concluyente."
     ),
 }
 

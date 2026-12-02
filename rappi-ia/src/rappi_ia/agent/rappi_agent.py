@@ -856,7 +856,7 @@ class RappiAgent:
         off_topic = products and intent.concepts and not any(p.concept in intent.concepts for p in products)
         return Draft(
             kind=kind,
-            query=intent.query or intent.text,
+            query=_as_said(intent.query or intent.text, intent.text),
             concept_label=None if off_topic else _label(None if foreign else occasion, concept),
             vertical_label=VERTICAL_LABELS.get(vertical, vertical),
             product_names=[p.name for p in products],
@@ -1234,6 +1234,16 @@ def _label(occasion, concept) -> str | None:
     if occasion and occasion.id != "enfermo":  # "opciones de me siento mal 🤒" no nombra lo que se muestra
         return f"{occasion.name.lower()} {occasion.emoji}"
     return concept.label if concept else None
+
+
+def _as_said(query: str, text: str) -> str:
+    """La consulta para repetírsela a la persona, con sus palabras como las escribió ("pañales", "lo más barato") y no
+    en la forma con que se busca (sin tildes ni ñ). Lo que no dijo así queda como está: lo del turno anterior en un
+    seguimiento, "para" donde escribió "pa"."""
+    said: dict[str, str] = {}
+    for word in re.findall(r"\w+", text.lower()):  # sin signos ni emojis pegados: “lo más barato”, "pizza🙏"
+        said.setdefault(normalize(word), word)
+    return " ".join(said.get(word, word) for word in query.split())
 
 
 def _stem(word: str) -> str:
