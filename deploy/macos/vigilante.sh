@@ -32,11 +32,13 @@ tunel_listo() { curl -fsS -o /dev/null --max-time 10 "http://$TUNEL_METRICAS/rea
 revisar api api_sana
 
 # Dos búsquedas chicas mantienen en memoria el modelo de texto de cada proceso de la API (son dos) y los índices: sin
-# uso, macOS los manda al disco y la primera búsqueda después de unas horas tardaba 7 a 14 s, o fallaba. Solo leen.
+# uso, macOS los manda al disco y la primera búsqueda después de unas horas tardaba 7 a 14 s, o fallaba. Buscan una
+# frase de la guía de la app, otra en cada vuelta (cada 5 minutos), así esas también siguen calientes. Solo leen.
 # Llevan el id "vigilante-…" (X-Request-ID) para que el resumen diario (resumen.sh) no las cuente como visitas.
+frase=${FRASES_GUIA[$(( $(date +%s) / 300 % ${#FRASES_GUIA[@]} ))]}
 for i in 1 2; do
   curl -fsS -o /dev/null --max-time 30 -H "X-Request-ID: vigilante-$(date +%s)-$i" \
-    "http://127.0.0.1:$API_PORT/search?q=agua&limit=1" || true
+    --get --data-urlencode "q=$frase" --data limit=1 "http://127.0.0.1:$API_PORT/search" || true
 done
 revisar caddy caddy_vivo
 revisar tunel tunel_listo

@@ -26,6 +26,8 @@ import { useToast } from '../Toast'
 import Mascot from '../assistant/Mascot'
 import './guide.css'
 
+// Copiadas a mano en FRASES_GUIA (deploy/macos/comun.sh), que las calienta en la API antes de presentar: si cambian,
+// cambiarlas también allá.
 const FIRST_SEARCH = 'algo para el bajón'
 const IDEAS = ['regalo para mi mamá', 'vino para un asado', 'once para 4', 'comida para mi perro']
 

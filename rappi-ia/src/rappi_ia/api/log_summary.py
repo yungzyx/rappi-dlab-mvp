@@ -6,14 +6,14 @@ Del registro cuenta las líneas de request (`MÉTODO /plantilla ESTADO N ms`): p
 máximo, y cuántas pasaron de SLOW_MS; y los errores 5xx con su `request_id`, para buscarlos en el registro. Las horas
 son las del registro (las del equipo). `/live` y `/health` solo se registran cuando fallan, así que no inflan nada.
 
-Las búsquedas de calentamiento de `deploy/macos/vigilante.sh` llevan un `request_id` que empieza con UPKEEP_PREFIX: se
-cuentan aparte (cuántas y cuántas pasaron de SLOW_MS) y no entran a las rutas, los lentos ni los promedios; un 5xx
-suyo sí va a los errores. Las personas nuevas salen de dos lados: los `POST /session 200` del registro (cada uno, una
-persona nueva o un id viejo de la app que se reclama) y las filas de `app_users` de ese día que siguen en la base, que
-pueden ser menos porque "Borrar mis datos" borra la fila. De la base también salen las veces que el prototipo
-silenció a Mochi por hoy y las que lo ocultó ese día (`agent_visibility`; `agent_changes`), y la pregunta in-app de la
-H3 de ese día (`survey_*`; `survey_counts`): la p1 mostrada, sus respuestas y las veces que la cerraron sin responder, y
-las respuestas a la p3.
+Las peticiones de calentamiento de `deploy/macos/` (vigilante.sh, chequeo-sesion.sh y calentar.sh) llevan un
+`request_id` que empieza con UPKEEP_PREFIX: se cuentan aparte (cuántas y cuántas pasaron de SLOW_MS) y no entran a las
+rutas, los lentos ni los promedios; un 5xx suyo sí va a los errores. Las personas nuevas salen de dos lados: los
+`POST /session 200` del registro (cada uno, una persona nueva o un id viejo de la app que se reclama) y las filas de
+`app_users` de ese día que siguen en la base, que pueden ser menos porque "Borrar mis datos" borra la fila. De la base
+también salen las veces que el prototipo silenció a Mochi por hoy y las que lo ocultó ese día (`agent_visibility`;
+`agent_changes`), y la pregunta in-app de la H3 de ese día (`survey_*`; `survey_counts`): la p1 mostrada, sus
+respuestas y las veces que la cerraron sin responder, y las respuestas a la p3.
 """
 
 import re
@@ -27,7 +27,7 @@ from psycopg.rows import dict_row
 from ..catalog.hours import TZ
 
 SLOW_MS = 1000
-UPKEEP_PREFIX = "vigilante-"  # el X-Request-ID de las búsquedas de calentamiento de deploy/macos/vigilante.sh
+UPKEEP_PREFIX = "vigilante-"  # el X-Request-ID de las peticiones de calentamiento de deploy/macos/
 LINE = re.compile(
     r"^(?P<day>\d{4}-\d\d-\d\d) (?P<time>\d\d:\d\d:\d\d),\d+ \w+ rappi_ia\.api\.logs \[(?P<request>[^\]]+)\] "
     r"(?P<method>[A-Z]+) (?P<route>.+) (?P<status>\d{3}) (?P<ms>\d+) ms$"
@@ -48,7 +48,7 @@ class Summary:
     routes: dict[str, Route] = field(default_factory=dict)
     errors: list[str] = field(default_factory=list)  # "HH:MM:SS MÉTODO /ruta ESTADO (request_id …)"
     new_people: int | None = None
-    upkeep: int = 0  # búsquedas del vigilante (no cuentan en `routes`)
+    upkeep: int = 0  # peticiones del vigilante (no cuentan en `routes`)
     upkeep_slow: int = 0
     new_sessions: int = 0  # POST /session 200
     silenced: int | None = None  # veces que silenciaron a Mochi por hoy ese día (de la base)
@@ -183,7 +183,7 @@ def render(summary: Summary) -> str:
         )
     if summary.upkeep:
         lines.append(
-            f"Mantención del vigilante (no cuenta arriba): {_number(summary.upkeep)} búsquedas"
+            f"Mantención del vigilante (no cuenta arriba): {_number(summary.upkeep)} peticiones"
             f" · {summary.upkeep_slow} sobre 1 s"
         )
     if summary.routes:

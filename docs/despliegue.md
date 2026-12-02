@@ -103,7 +103,7 @@ Todas van en `/etc/rappi/rappi.env`, salvo las que fija `docker-compose.yml` o l
 | `API_POOL_TIMEOUT_S` | api (espera por una conexión; luego 503) | `3` | `3` | no |
 | `API_MAX_CONCURRENT_ASK` / `_SEARCH` / `_OFFER` / `_ORDERS` / `_ANALYTICS` | api (cupos por ruta cara) | `4` / `8` / `4` / `4` / `2` | — | no |
 | `API_ANALYTICS_CACHE_S` | api (segundos que se guardan las cifras del panel, `/analytics/{name}` y `/analytics/catalog`, en cada proceso; con `source=prototype`, a lo más 10 s; vencida, se sirve mientras una petición la recalcula; `0` = sin caché) | `60` | — | no |
-| `API_CAP_WAIT_S` | api (fila de `/agent/ask` y `/agent/offer` sin cupo; luego 503) | `1.5` | — | no |
+| `API_CAP_WAIT_S` | api (fila de `/agent/ask`, `/agent/offer` y `/search` sin cupo; luego 503) | `1.5` | — | no |
 | `API_MAX_BODY_BYTES` | api (413 si se pasa) | `524288` | — | no |
 | `API_RATE_PER_MIN` / `API_RATE_WRITE_PER_MIN` | api (por IP; 429; `0` = sin tope) | `120` / `60` | — | no |
 | `API_NEW_USERS_PER_IP_DAY` | api (`POST /session`; `0` = sin tope) | `20` | `200` para un evento | no |
@@ -403,6 +403,18 @@ Nunca dos descargas, dos migraciones ni dos armados de la búsqueda a la vez:
 
 - **Archivo:** `flock` sobre `scraper.lock` en el volumen `rappi-data`, para todos los comandos que descargan. La tarea semanal tiene además su propio candado (`refresh-semanal.lock`).
 - **Postgres** (candados advisory, valen entre contenedores y equipos con la misma base): 72000, de sesión, lo toma `migrate` y `deploy-migrate` mientras respalda y migra; 72001, de transacción (`pg_advisory_xact_lock`), el armado de `search_documents`; 72002, de sesión y en una conexión propia, cualquier descarga ("Ya hay una descarga en curso (en otro proceso o equipo).").
+
+### Antes de presentar
+
+Para una presentación en que el auditorio escanea un QR y usa la app y el panel a la vez, desde la demo en un Mac ([deploy/macos/README.md](../deploy/macos/README.md)). Lo de una prueba con personas (pausa de los despliegues, grupo de control, chequeo antes de cada participante) está en [prueba-usuarios.md §3](prueba-usuarios.md#3-antes-de-la-primera-sesión) y vale también aquí. Los valores y las decisiones son del dueño de la demo; esta lista solo dice qué revisar:
+
+- **Calentar la API** 10 a 30 minutos antes: `deploy/macos/calentar.sh`. Busca las frases de la guía de la app y sus inicios, unas búsquedas típicas, la respuesta de Mochi a esas frases y las métricas del Resumen del panel, cada una varias veces (la API tiene dos procesos), y dice el tiempo de cada cosa y lo que siga lento. Cada proceso guarda lo suyo: el vector de la consulta, el veredicto del juez de lo escrito y las métricas del panel (`API_ANALYTICS_CACHE_S`, que vencidas se siguen sirviendo mientras una petición las recalcula). Sin calentar, la primera búsqueda de "pizza" tardó 12 s (la app corta a los 8 s).
+- **El Mac**, con cable Ethernet y sin las actualizaciones automáticas de macOS ese día.
+- **Disco libre**: el chequeo de [prueba-usuarios.md §3](prueba-usuarios.md#3-antes-de-la-primera-sesión) avisa si no alcanza para el próximo respaldo.
+- **Aplicaciones pesadas cerradas** en el Mac: la API carga el modelo de texto en cada proceso y, con poca memoria, va a la swap y la búsqueda se pone lenta.
+- **Límites por IP**: `API_RATE_PER_MIN`, `API_RATE_WRITE_PER_MIN` y `API_NEW_USERS_PER_IP_DAY` ([§2](#2-variables-de-entorno)). Todo el auditorio puede salir por la misma IP (la red del lugar), y pasado el tope la API responde 429; las personas nuevas por día también cuentan por IP.
+- **No desplegar ese día**: `touch ~/rappi-tunel/pausa-actualizar`, y nada de `actualizar.sh --forzar`, que reinicia la API (y su caché: habría que calentar de nuevo).
+- **Las demos sin conexión a mano** por si falla la red o la API: `make presentacion` ([presentacion/README.md](../presentacion/README.md)).
 
 ## 7. Seguridad y datos
 

@@ -71,7 +71,7 @@ def test_the_watchdog_searches_go_apart_from_the_visits():
     assert summary.routes["GET /search"].max_ms == 50
     text = log_summary.render(summary).splitlines()
     assert text[1] == "1 peticiones · 0 errores 5xx · 0 sobre 1 s · 0 personas nuevas"
-    assert text[2] == "Mantención del vigilante (no cuenta arriba): 2 búsquedas · 1 sobre 1 s"
+    assert text[2] == "Mantención del vigilante (no cuenta arriba): 2 peticiones · 1 sobre 1 s"
 
 
 def test_a_watchdog_5xx_is_still_an_error():
@@ -81,6 +81,21 @@ def test_a_watchdog_5xx_is_still_an_error():
 
     assert summary.errors == ["00:07:27 GET /search 503 (request_id vigilante-1793000300-1)"]
     assert (summary.requests, summary.upkeep) == (0, 1)
+
+
+def test_the_warmup_before_presenting_is_upkeep_too():
+    """deploy/macos/calentar.sh también pide Mochi y el panel, con el id "vigilante-calentar-…": no son visitas."""
+    lines = [
+        "2026-11-03 08:50:00,000 INFO rappi_ia.api.logs [vigilante-calentar-1-1] POST /agent/ask 200 1300 ms",
+        "2026-11-03 08:50:01,000 INFO rappi_ia.api.logs [vigilante-calentar-1-2] GET /analytics/{name} 200 9 ms",
+        "2026-11-03 09:15:00,250 INFO rappi_ia.api.logs [abc123] POST /agent/ask 200 80 ms",
+    ]
+
+    summary = log_summary.read_log(lines, date(2026, 11, 3))
+
+    assert (summary.requests, summary.slow, summary.upkeep, summary.upkeep_slow) == (1, 0, 2, 1)
+    assert list(summary.routes) == ["POST /agent/ask"]
+    assert summary.routes["POST /agent/ask"].max_ms == 80
 
 
 def test_new_people_count_the_sessions_even_after_forget_my_data():

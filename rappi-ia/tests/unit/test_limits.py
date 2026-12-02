@@ -46,7 +46,7 @@ def client(opened, monkeypatch):
         yield SimpleNamespace(commit=lambda: None)
 
     agent = types.SimpleNamespace(reply=lambda *_: dict(ANSWER))
-    for cap in (api.ASK_CAP, agent_api.OFFER_CAP):  # su fila (API_CAP_WAIT_S), corta: un cupo lleno no alarga el test
+    for cap in (api.ASK_CAP, agent_api.OFFER_CAP, api.SEARCH_CAP):  # su fila (API_CAP_WAIT_S), corta en el test
         monkeypatch.setattr(cap, "wait_s", 0.05)
     api.app.dependency_overrides[api.get_conn] = conn_override
     api.app.dependency_overrides[api.get_connector] = lambda: connection
@@ -169,16 +169,28 @@ def waiting_in_line(monkeypatch, cap):
     yield in_line
 
 
-@pytest.mark.parametrize("route", ["ask", "offer"])
-def test_mochi_waits_a_moment_for_a_free_slot(route, client, opened, monkeypatch):
-    """La Home pide dos ofertas por persona: con 3 personas a la vez, un cupo que rechazaba al tiro dejaba ofertas con
-    503 (y a Mochi callado). /agent/ask y /agent/offer hacen una fila corta: el que espera entra cuando se libera un
-    cupo."""
-    monkeypatch.setattr(agent_api, "make_offer", lambda *_: None)
-    cap, send = {
+def _short_wait_route(route, client):
+    """El cupo de una ruta con fila corta (API_CAP_WAIT_S) y cómo pedirla. La búsqueda la detienen las reglas del juez
+    (ver `fake_search`): así responde sin base."""
+    return {
         "ask": (api.ASK_CAP, lambda: client.post("/agent/ask", json={"message": "vino"})),
         "offer": (agent_api.OFFER_CAP, lambda: client.post("/agent/offer", json={"moment": "recompra", "context": {}})),
+        "search": (api.SEARCH_CAP, lambda: client.get("/search", params={"q": "vino"})),
     }[route]
+
+
+@pytest.fixture
+def fake_search(monkeypatch):
+    monkeypatch.setattr(api, "rules_verdict", lambda q: SimpleNamespace(ok=False, kind="bloqueado"))
+
+
+@pytest.mark.parametrize("route", ["ask", "offer", "search"])
+def test_short_wait_routes_wait_a_moment_for_a_free_slot(route, client, opened, monkeypatch, fake_search):
+    """La Home pide dos ofertas por persona: con 3 personas a la vez, un cupo que rechazaba al tiro dejaba ofertas con
+    503 (y a Mochi callado); con 50 búsquedas a la vez, 42 recibían 503. /agent/ask, /agent/offer y /search hacen una
+    fila corta: el que espera entra cuando se libera un cupo."""
+    monkeypatch.setattr(agent_api, "make_offer", lambda *_: None)
+    cap, send = _short_wait_route(route, client)
     monkeypatch.setattr(cap, "wait_s", 5)
     replies = []
     with waiting_in_line(monkeypatch, cap) as in_line, full(client, cap):
@@ -188,16 +200,13 @@ def test_mochi_waits_a_moment_for_a_free_slot(route, client, opened, monkeypatch
         assert replies == []
     waiting.join()  # se liberó un cupo: el que esperaba entra
 
-    assert replies == [200 if route == "ask" else 204]
+    assert replies == [204 if route == "offer" else 200]
     assert opened == ["get_conn"]
 
 
-@pytest.mark.parametrize("route", ["ask", "offer"])
-def test_mochi_gives_up_after_its_short_wait(route, client, opened, monkeypatch):
-    cap, send = {
-        "ask": (api.ASK_CAP, lambda: client.post("/agent/ask", json={"message": "vino"})),
-        "offer": (agent_api.OFFER_CAP, lambda: client.post("/agent/offer", json={"moment": "recompra", "context": {}})),
-    }[route]
+@pytest.mark.parametrize("route", ["ask", "offer", "search"])
+def test_short_wait_routes_give_up_after_their_wait(route, client, opened, monkeypatch):
+    cap, send = _short_wait_route(route, client)
     monkeypatch.setattr(cap, "wait_s", 0.3)
     with full(client, cap):
         start = time.monotonic()
@@ -229,10 +238,10 @@ def test_caps_take_their_size_from_config():
     assert api.SEARCH_CAP.limit == config.API_MAX_CONCURRENT_SEARCH == 8
     assert api.ORDERS_CAP.limit == config.API_MAX_CONCURRENT_ORDERS == 4
     assert api.ANALYTICS_CAP.limit == config.API_MAX_CONCURRENT_ANALYTICS == 2
-    # La fila de Mochi más la del pool (3 s) cabe en el tope de la app para una oferta (5 s); la búsqueda y los
+    # La fila corta más la del pool (3 s) cabe en el tope de la app para una oferta (5 s) y una búsqueda (8 s); los
     # pedidos rechazan al tiro.
-    assert api.ASK_CAP.wait_s == agent_api.OFFER_CAP.wait_s == config.API_CAP_WAIT_S == 1.5
-    assert api.SEARCH_CAP.wait_s == api.ORDERS_CAP.wait_s == 0
+    assert api.ASK_CAP.wait_s == agent_api.OFFER_CAP.wait_s == api.SEARCH_CAP.wait_s == config.API_CAP_WAIT_S == 1.5
+    assert api.ORDERS_CAP.wait_s == 0
 
 
 def _echo_app(**rate) -> FastAPI:
