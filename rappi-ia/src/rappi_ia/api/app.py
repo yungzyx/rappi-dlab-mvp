@@ -55,6 +55,7 @@ from ..text import contract_articles
 from . import deps, identity, prewarm
 from .agent import AGENT_WITHHELD_HEADER, MOCHI_OFF, WITHHELD_HEADER, agent_enabled, mochi_off, offers_variant
 from .agent import router as agent_router
+from .analytics_cache import AnalyticsCache, CachedAnalytics
 from .autonomy import router as autonomy_router
 from .catalog import router as catalog_router
 from .deps import (
@@ -145,6 +146,17 @@ def is_same_origin(origin: str, host: str | None) -> bool:
 # IP del cliente, todos llegarían como 127.0.0.1.
 NO_LIMIT_HOSTS = () if config.API_PRODUCTION else ("127.0.0.1", "::1")
 
+# La caché del panel, la más interna: un acierto no espera el cupo ni pide conexión, pero pasa igual por el tope por IP,
+# CORS y el log. Mira `ANALYTICS` al llegar cada petición (está definido más abajo). En frío, espera a quien calcula lo
+# mismo que el panel espera su cupo. "at-risk" no se guarda: son ids seudónimos, como los de una audiencia, y tras
+# "Borrar mis datos" seguirían ahí.
+ANALYTICS_CACHE = AnalyticsCache(config.API_ANALYTICS_CACHE_S, wait_s=config.API_TIMEOUT_ANALYTICS_MS / 1000)
+NOT_CACHED = frozenset({"at-risk"})
+app.add_middleware(
+    CachedAnalytics,
+    cache=ANALYTICS_CACHE,
+    cacheable=lambda name: name == "catalog" or (name in ANALYTICS and name not in NOT_CACHED),
+)
 # Dentro de CORS (se agregan antes: el último queda por fuera), así un 413 o un 429 lleva sus cabeceras y la app lo lee.
 app.add_middleware(MaxBodySize, max_bytes=config.API_MAX_BODY_BYTES)
 app.add_middleware(
@@ -226,7 +238,7 @@ MAX_EVENT_VALUE = 100_000_000  # un evento con valor (cart_add) es una línea de
 
 # Cupos por ruta cara (config.API_MAX_CONCURRENT_*): el de /agent/offer vive en agent.py. /agent/ask y /agent/offer
 # hacen una fila corta (API_CAP_WAIT_S); la búsqueda y los pedidos rechazan al tiro; el panel pide ~16 métricas a la
-# vez y hace fila hasta su tope (el mismo que su statement_timeout).
+# vez y hace fila hasta su tope (el mismo que su statement_timeout); lo que responde la caché del panel no la hace.
 ASK_CAP = concurrency_cap("ask", config.API_MAX_CONCURRENT_ASK, wait_s=config.API_CAP_WAIT_S)
 SEARCH_CAP = concurrency_cap("search", config.API_MAX_CONCURRENT_SEARCH)
 ORDERS_CAP = concurrency_cap("orders", config.API_MAX_CONCURRENT_ORDERS)
