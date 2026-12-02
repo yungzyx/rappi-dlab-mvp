@@ -506,7 +506,8 @@ function UndoSheet({ open, orders, scheduled, onDone, onUndo }) {
   }, [open])
   return (
     // Tocar afuera no deshace: era un reflejo común y anulaba el pedido sin aviso. Solo "Deshacer pedido" lo anula.
-    <Sheet open={open} onClose={() => {}} title="¡Pedido creado!">
+    // Tampoco entra al historial: "atrás" sale del pago (y con él, de la ventana: el pedido no se envía).
+    <Sheet open={open} onClose={() => {}} title="¡Pedido creado!" inHistory={false}>
       <div className="checkout-sheet">
         <p>
           {orders > 1 ? `Estamos enviando tus ${orders} pedidos.` : 'Estamos enviando tu pedido.'}

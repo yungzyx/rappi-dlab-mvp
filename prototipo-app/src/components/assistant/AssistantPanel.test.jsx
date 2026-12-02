@@ -1438,7 +1438,7 @@ describe('conversación', () => {
 
 describe('volver a Mochi desde una tienda', () => {
   test('abrir una tienda apila la pantalla y, al volver, el panel se reabre con la búsqueda que tenía', async () => {
-    const push = vi.fn()
+    const push = vi.fn(() => window.history.pushState({ nav: 'store' }, '')) // como useNavigation.push
     await renderPanel({ push })
     const assistantEntry = window.history.state
     expect(assistantEntry.assistant).toBe(true)
@@ -1452,16 +1452,17 @@ describe('volver a Mochi desde una tienda', () => {
       'store',
       expect.objectContaining({ store: expect.objectContaining({ id: 9401 }), item: expect.anything() }),
     )
-    // La entrada del asistente sigue en el historial, con su búsqueda; la tienda se apila encima (sin replace).
-    expect(window.history.state).toMatchObject({ assistant: true, assistantSearch: 'cerveza' })
+    // La tienda se apila encima (sin replace) de la entrada del asistente, que guarda su búsqueda (en la de la hoja).
+    expect(window.history.state).toEqual({ nav: 'store' })
     await runUntilIdle()
     expect(screen.queryByRole('dialog')).toBeNull()
 
-    // Gesto volver desde la tienda: el navegador vuelve a la entrada del asistente.
-    act(() => window.dispatchEvent(new PopStateEvent('popstate', { state: window.history.state })))
+    // Gesto volver desde la tienda: el navegador vuelve a la entrada del asistente (la de la hoja, que se salta después).
+    act(() => window.history.back())
     await runUntilIdle()
     expect(screen.getByRole('dialog')).toBeTruthy()
     expect(screen.getByLabelText('Buscar en Rappi').value).toBe('cerveza')
+    expect(window.history.state).toEqual(assistantEntry) // la entrada de la hoja cerrada quedó atrás
   })
 })
 
