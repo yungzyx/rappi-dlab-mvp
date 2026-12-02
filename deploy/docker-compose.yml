@@ -60,7 +60,10 @@ services:
   db:
     <<: [*env, *logging]
     image: pgvector/pgvector:0.8.7-pg17-trixie  # la misma en el CI y en `make db-docker`
-    command: ["postgres", "-c", "shared_buffers=1GB", "-c", "max_connections=50"]
+    # jit=off y random_page_cost=1.1 (SSD): con los valores de fábrica de la imagen (JIT encendido, 4), una búsqueda
+    # caliente tardaba ~0,7 s en un servidor de 4 vCPU; con estos, 0,3 a 0,5 s (02-12-2026).
+    command: ["postgres", "-c", "shared_buffers=1GB", "-c", "max_connections=50", "-c", "jit=off",
+              "-c", "random_page_cost=1.1", "-c", "effective_cache_size=4GB", "-c", "work_mem=16MB"]
     # Memoria compartida (Docker da 64 MB): pgvector arma los índices HNSW en paralelo con maintenance_work_mem en ella
     # (1 GB al restaurar el dump y en HNSW_MAINTENANCE_WORK_MEM); con menos, el índice falla ("No space left on device").
     shm_size: 2g
@@ -146,6 +149,8 @@ services:
       # La credencial propia del panel (opcional; vacía, el panel queda detrás de la misma puerta): ver el Caddyfile.
       PANEL_AUTH_USER: ${PANEL_AUTH_USER:-}
       PANEL_AUTH_HASH: ${PANEL_AUTH_HASH:-}
+      # 1 = sin puerta (el sitio queda público): el Caddyfile la lee con {env.PUERTA_ABIERTA}.
+      PUERTA_ABIERTA: ${PUERTA_ABIERTA:-}
     # Corre sin root (Dockerfile.web): de las capacidades solo le queda la de abrir los puertos 80 y 443.
     cap_drop: [ALL]
     cap_add: [NET_BIND_SERVICE]

@@ -36,7 +36,7 @@ RUN mkdir -p rappi-scraper/src/rappi_scraper \
     && touch rappi-scraper/src/rappi_scraper/__init__.py rappi-ia/src/rappi_ia/__init__.py \
     && pip install --no-deps --index-url https://download.pytorch.org/whl/cpu \
         "$(grep -E '^torch==' rappi-ia/requirements.lock.txt)" \
-    && pip install -c rappi-ia/requirements.lock.txt -e rappi-scraper -e "rappi-ia[api,ml]"
+    && pip install -c rappi-ia/requirements.lock.txt -e rappi-scraper -e "rappi-ia[api,ml,llm]"
 
 # El modelo de texto en el commit fijado en config.py (TEXT_EMBEDDING_REVISION), en HF_HOME. Va antes del código: un
 # cambio del código no lo vuelve a descargar (sí uno de config.py).

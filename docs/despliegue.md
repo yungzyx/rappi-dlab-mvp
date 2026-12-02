@@ -70,6 +70,7 @@ Todas van en `/etc/rappi/rappi.env`, salvo las que fija `docker-compose.yml` o l
 | `BASIC_AUTH_HASH` | web | obligatoria | `'$2a$14$…'` | sí (hash) |
 | `PANEL_AUTH_USER` | web | opcional (vacía: el panel queda detrás de la misma puerta) | `panel` | no |
 | `PANEL_AUTH_HASH` | web | opcional | `'$2a$14$…'` | sí (hash) |
+| `PUERTA_ABIERTA` | web (`1` = sin puerta: el sitio queda público, y sin la credencial del panel nadie escribe en él). Solo con la autorización de [§9](#9-riesgos) | vacía: con puerta | `1` | no |
 | `VITE_DEMO` | web (al construir) | vacía | `1` | no |
 | `WITH_PANEL` | web (al construir) | `0` | `1` | no |
 
@@ -111,7 +112,7 @@ Todas van en `/etc/rappi/rappi.env`, salvo las que fija `docker-compose.yml` o l
 | `API_PREWARM` | api (precarga en segundo plano de los índices de la búsqueda al arrancar y mantención de la caché del catálogo cada minuto; `0` = sin ninguna de las dos) | `1` | — | no |
 | `API_ALLOW_LAN` | api | se ignora en producción | — | no |
 | `LOG_LEVEL` | api | `INFO` | `DEBUG` | no |
-| `ANTHROPIC_API_KEY` | api | vacía: plantillas | `sk-…` | sí |
+| `ANTHROPIC_API_KEY` | api (el SDK de Claude va en la imagen: `/health` dice `juez: llm` cuando lo usa) | vacía: plantillas y el juez solo con reglas | `sk-…` | sí |
 | `AGENT_LLM_MODEL` | api | `claude-sonnet-5` | — | no |
 | `LLM_DAILY_CALL_CAP` | api (por proceso; `0` = nunca Claude) | `300` | `300` | no |
 | `AGENT_NAME` | api | `Mochi` | — | no |
@@ -456,7 +457,7 @@ Cada contenedor recibe solo las claves que usa (`docker-compose.yml` vacía las 
 
 | Servicio | Claves |
 |---|---|
-| `web` | sin `env_file`: solo `DOMAIN`, `BASIC_AUTH_USER`, `BASIC_AUTH_HASH` y, si se usan, `PANEL_AUTH_USER` y `PANEL_AUTH_HASH` |
+| `web` | sin `env_file`: solo `DOMAIN`, `BASIC_AUTH_USER`, `BASIC_AUTH_HASH` y, si se usan, `PANEL_AUTH_USER`, `PANEL_AUTH_HASH` y `PUERTA_ABIERTA` |
 | `api` | `API_SECRET`, `DATABASE_URL` (`rappi_api`) y `ANTHROPIC_API_KEY` si hay |
 | `migrate` | `DATABASE_URL` (`rappi_owner`) |
 | `jobs` | `DATABASE_URL` (`rappi_owner`), `API_SECRET`, restic y su almacenamiento y `TYPESAFE_API_KEY` si hay |
@@ -480,7 +481,7 @@ Ni IPs ni cuentas en la base: la cuenta de personas nuevas por IP vive solo en m
 
 ## 8. Tamaño y Postgres
 
-- **Postgres:** `shared_buffers=1GB` y `max_connections=50` (en `command` de `db`). Conexiones: `API_WORKERS × API_POOL_MAX` + 1 (`migrate`) + ~3 (un trabajo de `jobs`) + 3 (reservadas al superusuario) = 1 × 10 + 1 + 3 + 3 = 17. Con más workers, bajar `API_POOL_MAX` para quedar bajo 50 (3 × 10 = 30, total 37).
+- **Postgres:** `shared_buffers=1GB` y `max_connections=50` (en `command` de `db`), más `jit=off`, `random_page_cost=1.1` (SSD), `effective_cache_size=4GB` y `work_mem=16MB`: con los valores de fábrica de la imagen, una búsqueda caliente tardaba ~0,7 s en un servidor de 4 vCPU y 8 GB; con estos, 0,3 a 0,5 s (medido el 02-12-2026). Conexiones: `API_WORKERS × API_POOL_MAX` + 1 (`migrate`) + ~3 (un trabajo de `jobs`) + 3 (reservadas al superusuario) = 1 × 10 + 1 + 3 + 3 = 17. Con más workers, bajar `API_POOL_MAX` para quedar bajo 50 (3 × 10 = 30, total 37).
 - **`shm_size: 2g`** en `db`, para los índices HNSW al restaurar y en `embed`.
 - **1 worker:** cada worker carga el modelo (la API con él usa ~0,9 GB de RAM, medido con `docker stats` tras unas búsquedas) y la inferencia ya va en serie. Con 8 GB, 1 worker; 2 solo con 16 GB, y entonces los límites por IP son por worker ([§7](#identidad-firmada)).
 - **Modelo:** `intfloat/multilingual-e5-base` en la revisión `d128750597153bb5987e10b1c3493a34e5a4502a`, horneado en la imagen (`BAKE_MODEL=1`, en `/opt/hf`) y cargado sin red (`HF_HUB_OFFLINE=1`).
