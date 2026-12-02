@@ -69,14 +69,21 @@ export const SECTIONS = [
         finalOnly: true,
         agentOnly: true, // ni esta ni la de abajo en el grupo de control ("Mochi apagado")
       },
-      // La guía de /tutorial (el QR de la presentación), otra vez desde el comienzo.
-      { id: 'guide', label: 'Ver la guía de la app', Icon: InfoIcon, action: 'guide', finalOnly: true },
       // Solo en el prototipo final: en el celular no está el botón "Repetir escena" de la notebook.
       {
         id: 'replay',
         label: `Repetir escena de ${AGENT_NAME}`,
         Icon: SparkleLineIcon,
         action: 'replay',
+        finalOnly: true,
+        agentOnly: true,
+      },
+      // La guía de /tutorial (el QR de la presentación), otra vez desde el comienzo. Es de Mochi: tampoco en el control.
+      {
+        id: 'guide',
+        label: 'Ver la guía de la app',
+        Icon: InfoIcon,
+        action: 'guide',
         finalOnly: true,
         agentOnly: true,
       },

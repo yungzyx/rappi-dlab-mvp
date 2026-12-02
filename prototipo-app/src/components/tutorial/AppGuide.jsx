@@ -7,7 +7,7 @@ import { useCart } from '../../state/CartContext'
 import { useDemo } from '../../state/DemoContext'
 import { useEvents } from '../../state/EventsContext'
 import { useAgentEnabled } from '../../state/agentEnabled'
-import { isAgentHidden, setAgentHidden } from '../../state/agentHidden'
+import { setAgentHidden, useAgentHidden } from '../../state/agentHidden'
 import { openCartSheet } from '../../state/cartSheet'
 import {
   GUIDE_STEPS,
@@ -34,7 +34,7 @@ const STEPS = {
     title: `Pídele algo a ${AGENT_NAME}`,
     text: `Toca el buscador de arriba y escribe como le hablarías a un amigo: "${FIRST_SEARCH}", "once para 4" o "regalo para mi mamá". ${AGENT_NAME} busca en todas las tiendas a la vez.`,
     action: `Probar "${FIRST_SEARCH}"`,
-    done: `Buscaste con ${AGENT_NAME}.`,
+    done: `Le pediste algo a ${AGENT_NAME}.`,
   },
   plan: {
     title: 'Arma un plan',
@@ -47,7 +47,8 @@ const STEPS = {
     text: 'Agrega algo al carro (el kit del plan, por ejemplo) y paga. Es de mentira: no se cobra nada ni llega nada. Después verás el seguimiento del pedido.',
     action: 'Ver mi carro',
     actionEmpty: 'Ir al plan',
-    done: 'Hiciste tu primer pedido.',
+    actionCheckout: 'Seguir con el pago',
+    done: 'Ya sabes pedir y seguir un pedido.',
   },
 }
 
@@ -98,53 +99,56 @@ const CheckMark = () => (
 
 /**
  * La guía de la app (state/tutorial.js): la bienvenida (con el aviso de privacidad), una tarjeta arriba con el paso que
- * toca, que se pliega en una pestañita para dejar hacerlo, y el final con ideas para seguir solo. Mientras el buscador
- * con Mochi está abierto no se muestra (un paso que se cumple ahí lo dice un aviso). `screen`: la pantalla de arriba de
- * la pila; `goHome()` vuelve a la Home (pestaña Inicio).
+ * toca, que se pliega en una pestañita para dejar hacerlo, y el final con ideas para seguir solo. Es de Mochi: solo en el
+ * prototipo final con Mochi (en "Rappi hoy" y en el grupo de control no se muestra), y ocultarlo durante los pasos la
+ * termina. Mientras se busca (el buscador con Mochi abierto o la pantalla de búsqueda) no se muestra: un paso que se
+ * cumple ahí lo dice un aviso. `screen`: la pantalla de arriba de la pila; `goHome()` vuelve a la Home (pestaña Inicio).
  */
 export default function AppGuide({ screen, goHome }) {
   const guide = useGuide()
   const assistant = useAssistant()
-  const searching = assistant?.isOpen === true
+  const searching = assistant?.isOpen === true || screen === 'search'
   const demo = useDemo()
   const agentEnabled = useAgentEnabled()
+  const hidden = useAgentHidden()
   const events = useEvents()
   const toast = useToast()
   const step = pendingStep(guide)
-  // El plan del día lo arma Mochi: sin él (grupo de control o "Rappi hoy") ese paso no se puede hacer.
-  const planPossible = demo?.isFinal !== false && agentEnabled
+  const available = demo?.isFinal !== false && agentEnabled
+  const phase = available ? (guide?.phase ?? null) : null
 
-  // La guía es de Mochi: si estaba oculto en este navegador, vuelve (como "Mostrar a Mochi" en Cuenta).
-  const active = Boolean(guide)
+  // Quien entra por la guía con Mochi oculto en este navegador lo ve de vuelta (como "Mostrar a Mochi" en Cuenta), una
+  // vez, en la bienvenida. Ocultarlo después, en los pasos o en el final, es salir de la guía.
   useEffect(() => {
-    if (!active || !isAgentHidden()) return
+    if (!phase || !hidden) return
+    if (phase !== 'intro') {
+      endGuide()
+      return
+    }
     setAgentHidden(false)
     events.track('agent_visibility', { origin: 'guia', payload: { visible: true } })
-  }, [active, events])
-
-  useEffect(() => {
-    if (guide?.phase === 'steps' && step === 'plan' && !planPossible) skipStep()
-  }, [guide?.phase, step, planPossible])
+  }, [phase, hidden, events])
 
   // Llegar al seguimiento de un pedido cumple el último paso.
   useEffect(() => {
-    if (screen === 'tracking') completeStep('order')
-  }, [screen])
+    if (available && screen === 'tracking') completeStep('order')
+  }, [available, screen])
 
-  // Un paso cumplido dentro del buscador: un aviso (la tarjeta espera a que se cierre).
+  // Un paso cumplido mientras se busca: un aviso (la tarjeta espera a que se cierre el buscador).
   const told = useRef(null)
   const celebrate = guide?.celebrate ?? null
   useEffect(() => {
-    if (!celebrate || !searching || told.current === celebrate) return
+    if (!celebrate) told.current = null
+    if (!phase || !celebrate || !searching || told.current === celebrate) return
     told.current = celebrate
     toast(`✓ ${STEPS[celebrate].done} Cierra el buscador para seguir con la guía.`)
-  }, [celebrate, searching, toast])
+  }, [phase, celebrate, searching, toast])
 
-  if (!guide) return null
-  if (guide.phase === 'intro') return <GuideIntro />
+  if (!phase) return null
+  if (phase === 'intro') return <GuideIntro />
   if (searching) return null
-  if (guide.phase === 'done') return <GuideDone onExplore={endGuide} assistant={assistant} />
-  return <GuideStep guide={guide} step={step} goHome={goHome} />
+  if (phase === 'done') return <GuideDone onExplore={endGuide} assistant={assistant} />
+  return <GuideStep guide={guide} step={step} goHome={goHome} screen={screen} />
 }
 
 function GuideIntro() {
@@ -155,6 +159,10 @@ function GuideIntro() {
   const last = index === INTRO.length - 1
   // Saltar antes de leer el aviso de privacidad no lo da por leído: sale igual, abajo, como siempre.
   useDialog(ref, true, endGuide)
+  // Cada tarjeta se monta de nuevo (para animarse): el foco pasa a su botón principal en vez de perderse.
+  useEffect(() => {
+    if (index > 0) ref.current?.querySelector('[data-autofocus]')?.focus({ preventScroll: true })
+  }, [index])
 
   const start = (alone) => {
     acknowledgePrivacy()
@@ -212,7 +220,7 @@ function GuideIntro() {
   )
 }
 
-function GuideStep({ guide, step, goHome }) {
+function GuideStep({ guide, step, goHome, screen }) {
   const cart = useCart()
   const reduceMotion = useReducedMotion()
   const ref = useRef(null)
@@ -223,6 +231,11 @@ function GuideStep({ guide, step, goHome }) {
   const handleRef = useRef(null)
   const refocus = useRef(false)
   const fold = () => {
+    // Un "¡Bien!" no se pliega: cerrarlo es seguir.
+    if (guide.celebrate) {
+      nextStep()
+      return
+    }
     refocus.current = true
     setGuideOpen(false)
   }
@@ -235,6 +248,9 @@ function GuideStep({ guide, step, goHome }) {
     refocus.current = false
     handleRef.current?.focus({ preventScroll: true })
   }, [open, covered])
+
+  // Dos toques seguidos en "Saltar paso" (el del paso siguiente queda bajo el dedo) saltan uno solo.
+  const skippedAt = useRef(0)
 
   const shown = guide.celebrate ?? step
   if (!shown) return null
@@ -252,12 +268,21 @@ function GuideStep({ guide, step, goHome }) {
     }, 350)
   }
 
+  const paying = shown === 'order' && screen === 'checkout'
   const act = () => {
     setGuideOpen(false)
     if (shown === 'search') assistant.open({ suggest: FIRST_SEARCH })
     else if (shown === 'plan') toPlan()
+    else if (paying)
+      return // ya está en el pago: solo se pliega
     else if (cart.count > 0) openCartSheet()
     else toPlan()
+  }
+
+  const skip = (event) => {
+    if (event.timeStamp - skippedAt.current < 600) return
+    skippedAt.current = event.timeStamp
+    skipStep()
   }
 
   if (!open) {
@@ -330,9 +355,9 @@ function GuideStep({ guide, step, goHome }) {
             <p>{copy.text}</p>
             <div className="guide-actions">
               <button type="button" className="guide-primary tap" data-autofocus onClick={act}>
-                {shown === 'order' && cart.count === 0 ? copy.actionEmpty : copy.action}
+                {paying ? copy.actionCheckout : shown === 'order' && cart.count === 0 ? copy.actionEmpty : copy.action}
               </button>
-              <button type="button" className="guide-text-button tap" onClick={skipStep}>
+              <button type="button" className="guide-text-button tap" onClick={skip}>
                 Saltar paso
               </button>
             </div>

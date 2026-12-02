@@ -5,8 +5,9 @@ import { AssistantProvider, useAssistant } from '../../state/AssistantContext'
 import { CartProvider } from '../../state/CartContext'
 import { DemoProvider } from '../../state/DemoContext'
 import { ProfileProvider } from '../../state/ProfileContext'
+import { setAgentEnabled } from '../../state/agentEnabled'
 import { isAgentHidden, setAgentHidden } from '../../state/agentHidden'
-import { GUIDE_KEY, beginSteps, completeStep, endGuide, startGuide } from '../../state/tutorial'
+import { GUIDE_KEY, beginSteps, completeStep, endGuide, skipStep, startGuide } from '../../state/tutorial'
 import { ToastProvider } from '../Toast'
 import AppGuide from './AppGuide'
 
@@ -97,10 +98,10 @@ describe('la guía de la app', () => {
 
     act(() => completeStep('search'))
     expect(screen.queryByRole('dialog')).toBeNull() // dentro del buscador, solo un aviso
-    expect(screen.getByRole('status').textContent).toMatch(/Buscaste con Mochi/)
+    expect(screen.getByRole('status').textContent).toMatch(/Le pediste algo a Mochi/)
 
     act(() => seen.current.close())
-    expect(screen.getByRole('dialog', { name: '¡Bien! Buscaste con Mochi.' })).toBeTruthy()
+    expect(screen.getByRole('dialog', { name: '¡Bien! Le pediste algo a Mochi.' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
     expect(screen.getByRole('dialog', { name: 'Arma un plan' })).toBeTruthy()
   })
@@ -119,6 +120,42 @@ describe('la guía de la app', () => {
     expect(screen.getByRole('dialog', { name: 'Pídele algo a Mochi' })).toBeTruthy()
   })
 
+  test('un "¡Bien!" no se pliega: Escape sigue al paso que falta', () => {
+    act(() => {
+      startGuide()
+      beginSteps()
+      completeStep('search')
+    })
+    renderGuide()
+    fireEvent.keyDown(document.activeElement, { key: 'Escape' })
+    expect(screen.getByRole('dialog', { name: 'Arma un plan' })).toBeTruthy()
+  })
+
+  test('dos toques seguidos en "Saltar paso" saltan uno solo', () => {
+    act(() => {
+      startGuide()
+      beginSteps()
+    })
+    renderGuide()
+    fireEvent.click(screen.getByRole('button', { name: 'Saltar paso' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Saltar paso' }))
+    expect(guide().skipped).toEqual(['search'])
+  })
+
+  test('en el pago, el paso del pedido solo se pliega', () => {
+    act(() => {
+      startGuide()
+      beginSteps()
+      completeStep('search')
+      completeStep('plan')
+    })
+    renderGuide({ screen: 'checkout' })
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Seguir con el pago' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.getByRole('button', { name: /^Abrir la guía: paso 3 de 3/ })).toBeTruthy()
+  })
+
   test('llegar al seguimiento cumple el pedido; al terminar, el final con ideas y "Explorar la app" la cierra', () => {
     act(() => {
       startGuide()
@@ -126,13 +163,13 @@ describe('la guía de la app', () => {
     })
     const view = renderGuide()
     fireEvent.click(screen.getByRole('button', { name: 'Saltar paso' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Saltar paso' }))
+    act(() => skipStep()) // un segundo después (dos toques seguidos saltan uno solo)
     expect(screen.getByRole('dialog', { name: 'Pide y sigue tu pedido' })).toBeTruthy()
     // Sin nada en el carro, lleva al plan
     expect(screen.getByRole('button', { name: 'Ir al plan' })).toBeTruthy()
 
     view.at('tracking')
-    expect(screen.getByRole('dialog', { name: '¡Bien! Hiciste tu primer pedido.' })).toBeTruthy()
+    expect(screen.getByRole('dialog', { name: '¡Bien! Ya sabes pedir y seguir un pedido.' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Terminar' }))
     expect(screen.getByRole('dialog', { name: '¡Listo! Ya sabes usar a Mochi' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'vino para un asado' })).toBeTruthy()
@@ -153,6 +190,27 @@ describe('la guía de la app', () => {
     fireEvent.click(screen.getByRole('button', { name: 'regalo para mi mamá' }))
     expect(guide()).toBeNull()
     expect(seen.current.session.suggest).toBe('regalo para mi mamá')
+  })
+
+  test('es de Mochi: en el grupo de control ("Mochi apagado") no se muestra ni lo trae de vuelta', () => {
+    setAgentEnabled(false)
+    setAgentHidden(true)
+    act(() => startGuide())
+    renderGuide()
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(isAgentHidden()).toBe(true)
+    expect(events.track).not.toHaveBeenCalled()
+  })
+
+  test('ocultar a Mochi durante los pasos termina la guía', () => {
+    act(() => {
+      startGuide()
+      beginSteps()
+    })
+    renderGuide()
+    act(() => setAgentHidden(true))
+    expect(guide()).toBeNull()
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 
   test('si Mochi estaba oculto en este navegador, la guía lo trae de vuelta y lo registra', () => {

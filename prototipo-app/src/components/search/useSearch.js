@@ -13,6 +13,7 @@ import { emote, useMochiThinking } from '../../state/mochiMood'
 const TYPED = 'tipeada'
 const SUGGESTED = 'sugerencia'
 const CORRECTION = 'correccion'
+const GUIDE = 'guia'
 
 /**
  * Búsqueda en vivo en el catálogo de la API (todas las verticales, agrupada). La comparten el buscador de "Rappi hoy"
@@ -96,6 +97,8 @@ export function useSearch({ initial = '', vertical, only = false } = {}) {
 
   /** Una sugerencia (`from`: la fuente; una idea por defecto): se escribe en el campo y se registra al llegar su respuesta. */
   const pick = (term, from = SUGGESTED) => {
+    // La guía puede volver a empezar (Cuenta → "Ver la guía"): su búsqueda cuenta aunque sea la última registrada.
+    if (from === GUIDE) logged.current = null
     setQuery(term)
     logSearch(term, from)
   }
