@@ -283,6 +283,24 @@ systemctl list-timers 'rappi-*'
 - **`/api/health` da 503:** el cuerpo dice el motivo (`base`, `saturada`, `sin_documentos`, `migraciones_pendientes`, `busqueda_semantica`). `migraciones_pendientes`: correr `$COMPOSE run --rm migrate`. `sin_documentos`: la restauración no trajo el catálogo.
 - **Registros:** `$COMPOSE logs migrate`, `$COMPOSE logs api`.
 
+### 3.11 Variante: detrás de Cloudflare Tunnel
+
+Para un servidor que no abre los puertos 80 y 443, o un dominio que ya entra por un túnel de Cloudflare (así sale dlab-mvp.com desde el 02-12-2026). Se suma [`deploy/docker-compose.tunel.yml`](../deploy/docker-compose.tunel.yml) en **todos** los comandos de esta guía:
+
+```bash
+export COMPOSE="docker compose --env-file /etc/rappi/rappi.env -f deploy/docker-compose.yml -f deploy/docker-compose.tunel.yml"
+```
+
+Qué cambia:
+
+- **Caddy atiende http en `127.0.0.1:8080`** y no pide certificados: el TLS lo pone Cloudflare. `DOMAIN` sigue siendo el dominio público en el archivo de entorno.
+- **`cloudflared` corre en el servidor**, fuera del stack: instalarlo, dejar la credencial del túnel en `/etc/rappi/tunel-credenciales.json` (permisos 600) y copiar [`deploy/systemd/rappi-tunel.service.ejemplo`](../deploy/systemd/rappi-tunel.service.ejemplo) a `/etc/systemd/system/rappi-tunel.service` con el id del túnel. `systemctl enable --now rappi-tunel`; `curl -fsS http://127.0.0.1:20241/ready` dice si conectó.
+- **La IP del visitante** es la de `Cf-Connecting-Ip` ([§7](#la-ip-del-cliente)). Por eso el puerto 8080 nunca se publica a internet: el cortafuegos deja entrar solo SSH.
+- **Quien entra por `http://` va a `https://`** (Caddy lo redirige con el `X-Forwarded-Proto` de cloudflared; Cloudflare no lo hace si "Always Use HTTPS" está apagado), y el HTML lleva `no-transform` para que Cloudflare no le inyecte su script de Web Analytics.
+- **Un túnel, un solo equipo.** Si dos equipos corren el mismo túnel, Cloudflare reparte las visitas entre los dos, cada uno con su base. Al mudar el sitio desde la demo en un Mac ([deploy/macos/](../deploy/macos/README.md)), el túnel y el vigilante del Mac se apagan con `launchctl bootout` **y** `launchctl disable`: sin lo segundo vuelven solos al reiniciar el Mac. Para saber quién responde, comparar `documentos` de `/api/health` con el de cada equipo.
+
+La prueba de humo es la misma ([§3.8](#38-prueba-de-humo)), contra el dominio público.
+
 ## 4. Actualizar
 
 ```bash
@@ -444,6 +462,8 @@ Caché: `/assets/*` (con huella en el nombre) `private, max-age=31536000, immuta
 ### La IP del cliente
 
 uvicorn toma la IP de `X-Forwarded-For` (`--proxy-headers --forwarded-allow-ips='*'`). Es seguro solo porque Caddy **reemplaza** el `X-Forwarded-For` que mande el cliente por la IP real de la conexión (no se configura `trusted_proxies`) y porque el puerto de la API no se publica: nadie más que Caddy le habla. No publicar el puerto 8000 ni poner otro proxy delante sin revisar esto.
+
+Detrás de Cloudflare Tunnel ([§3.11](#311-variante-detrás-de-cloudflare-tunnel)) toda conexión llega desde cloudflared, así que Caddy pone en `X-Forwarded-For` la IP de `Cf-Connecting-Ip` (solo con `TUNEL=1`). Cloudflare pisa esa cabecera si el cliente la manda, y vale porque nadie más que cloudflared llega a Caddy: su puerto se publica solo en `127.0.0.1`.
 
 ### Roles de la base
 

@@ -33,7 +33,9 @@
 		file_server
 	}
 	handle {
-		header Cache-Control "no-cache"
+		# no-transform: detrás de Cloudflare, que no le inyecte al HTML su script de Web Analytics (la CSP lo bloquea
+		# igual y deja un error en la consola de cada página).
+		header Cache-Control "no-cache, no-transform"
 		try_files {path} /index.html
 		file_server
 	}
@@ -42,6 +44,11 @@
 # Cualquier nombre (llega el del túnel), pero solo en 127.0.0.1: desde afuera se entra únicamente por el túnel.
 http://:{$CADDY_PORT} {
 	bind 127.0.0.1
+	# Quien entra por http va a https: Cloudflare no redirige si "Always Use HTTPS" está apagado, y cloudflared dice
+	# el esquema del visitante en X-Forwarded-Proto (lo que se pide directo a este puerto no lo trae).
+	@por_http header X-Forwarded-Proto http
+	redir @por_http https://{host}{uri} 308
+
 	encode zstd gzip
 
 	# La puerta y la credencial propia del panel (opcional), como en deploy/Caddyfile: con PANEL_AUTH_USER y
