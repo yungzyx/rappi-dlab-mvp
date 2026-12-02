@@ -32,19 +32,32 @@ function mockLayout() {
   return scrolls
 }
 
+/**
+ * La ventana mide `width` px de ancho: calzan las media queries de ancho que le corresponden (jsdom no tiene
+ * matchMedia). Por defecto, un celular de 390 px.
+ */
+function viewportWidth(width) {
+  vi.stubGlobal('matchMedia', (query) => {
+    const min = /min-width: (\d+)px/.exec(query)
+    const max = /max-width: (\d+)px/.exec(query)
+    const matches = Boolean(min || max) && (!min || width >= Number(min[1])) && (!max || width <= Number(max[1]))
+    return { matches, addEventListener() {}, removeEventListener() {} }
+  })
+}
+
 /** Solo los temporizadores son de mentira: los datos y los cuadros de animación siguen de verdad. */
 const fakeTimers = () => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] })
 
 /**
- * La persona llega al título `id` (y se queda): la guía lo confirma y, tras el "¡Bien!", pasa al paso siguiente. Antes,
- * la guía mira una vez: al empezar el paso, el título no estaba a la vista.
+ * La persona llega al título `id` (y se queda): la guía lo confirma y, cuando la persona leyó y toca "Siguiente", pasa
+ * al paso siguiente. Antes, la guía mira una vez: al empezar el paso, el título no estaba a la vista.
  */
 async function arrive(id, top = 120) {
   await wait(150)
   place(id, top)
   await wait(450)
   expect(guide().querySelector('.tutorial-title--ok'), id).toBeTruthy()
-  await wait(1500)
+  await click('Siguiente')
 }
 
 describe('la guía del panel', () => {
@@ -52,10 +65,12 @@ describe('la guía del panel', () => {
     sessionStorage.clear()
     window.history.replaceState(null, '', '/')
     vi.spyOn(console, 'warn').mockImplementation(() => {})
+    viewportWidth(390)
     serveFixtures()
   })
 
   afterEach(() => {
+    vi.unstubAllGlobals()
     vi.useRealTimers()
     resetApi()
     sessionStorage.clear()
@@ -100,13 +115,19 @@ describe('la guía del panel', () => {
     expect(document.activeElement).toBe(guide()) // la tarjeta, no "Llévame": el atajo no es lo principal
     expect(document.getElementById('como-va').textContent).toBe(STEPS[1].heading)
 
-    // Al llegar: la sección marcada y "¡Bien!"; un momento después, la instrucción siguiente.
+    // Al llegar: la sección marcada y "¡Bien!", con lo que muestra la sección a la vista hasta que la persona toca
+    // "Siguiente" (sin "Saltar", que sobra).
     await wait(150)
     place('como-va', 120)
     await wait(450)
     expect(title()).toBe('¡Bien! Llegaste a "Cómo va".')
     expect(highlighted('como-va')).toBe(true)
-    await wait(1500)
+    expect(within(guide()).queryByRole('button', { name: 'Saltar' })).toBeNull()
+    await wait(10000)
+    expect(title()).toBe('¡Bien! Llegaste a "Cómo va".')
+    expect(within(guide()).getByText(STEPS[1].text[0])).toBeTruthy()
+    expect(within(guide()).getByText(`Paso 2 de ${STEPS.length}`)).toBeTruthy()
+    await click('Siguiente')
     expect(title()).toBe('Baja hasta "Qué decidir".')
     expect(within(guide()).getByText(`Paso 3 de ${STEPS.length}`)).toBeTruthy()
 
@@ -124,7 +145,8 @@ describe('la guía del panel', () => {
     await tap(screen.getByRole('tab', { name: 'Mochi y búsquedas' }))
     await arrive('ofertas')
 
-    expect(title()).toBe('Toca "Búsquedas" y baja hasta "Qué buscan y no encuentran".')
+    // Ya en la vista, igual nombra la vista: sus subpestañas pueden haber quedado muy arriba.
+    expect(title()).toBe('Toca "Mochi" arriba, luego "Búsquedas", y baja hasta "Qué buscan y no encuentran".')
     await tap(screen.getByRole('button', { name: 'Búsquedas' }))
     expect(window.location.search).toBe('?vista=mochi&fuente=simulados&seccion=busquedas')
     await arrive('busquedas')
@@ -273,7 +295,10 @@ describe('la guía del panel', () => {
     place('venta-cruzada', 56)
     await wait(450)
     expect(title()).toBe('Aquí está "Dónde está la venta cruzada".')
-    await wait(1500)
+    await click('Siguiente') // un segundo toque justo al llegar (el mismo botón): no se salta la explicación
+    expect(title()).toBe('Aquí está "Dónde está la venta cruzada".')
+    await wait(600)
+    await click('Siguiente')
     expect(title()).toBe('Toca "Mochi" arriba y baja hasta "Lo que ofrece Mochi".')
     expect(document.activeElement).toBe(shortcut) // el foco sigue en el mismo botón
   })
@@ -298,7 +323,7 @@ describe('la guía del panel', () => {
     expect(document.activeElement).toBe(within(guide()).getByRole('button', { name: 'Terminar' }))
   })
 
-  test('Escape closes it from anywhere, and "Salir" too; "Guía" opens it again from the start', async () => {
+  test('Escape closes it from anywhere, and "Salir" too; "Guía" opens it again where the person left', async () => {
     window.history.replaceState(null, '', '/tutorial')
     await renderWithData(<App />)
     await click('Empezar')
@@ -318,12 +343,45 @@ describe('la guía del panel', () => {
     expect(document.activeElement).toBe(open)
 
     await act(async () => fireEvent.click(open))
-    expect(within(guide()).getByRole('heading', { name: 'Lo que ve Rappi del MVP' })).toBeTruthy()
+    expect(title()).toBe('Baja hasta "Cómo va".')
     expect(document.documentElement.classList).toContain('tutorial-open')
-    expect(document.activeElement).toBe(within(guide()).getByRole('button', { name: 'Empezar' }))
-    await click('Empezar')
     await click('Salir')
     expect(guide()).toBeNull()
+  })
+
+  test('"Guía" after "Salir" resumes the step where the person left; once finished, it starts again', async () => {
+    window.history.replaceState(null, '', '/tutorial')
+    await renderWithData(<App />)
+    const open = () => act(async () => fireEvent.click(screen.getByRole('button', { name: 'Ver la guía del panel' })))
+    await click('Empezar')
+    await click('Saltar')
+    await click('Saltar')
+    expect(within(guide()).getByText(`Paso 4 de ${STEPS.length}`)).toBeTruthy()
+
+    await click('Salir')
+    expect(guide()).toBeNull()
+    await open()
+    expect(within(guide()).getByText(`Paso 4 de ${STEPS.length}`)).toBeTruthy()
+
+    // "Guía" con la guía abierta la empieza de nuevo.
+    await open()
+    expect(within(guide()).getByRole('heading', { name: 'Lo que ve Rappi del MVP' })).toBeTruthy()
+
+    // Terminada, empieza de nuevo.
+    await click('Empezar')
+    for (let step = 2; step < STEPS.length; step += 1) await click('Saltar')
+    await click('Hazlo por mí')
+    await click('Terminar')
+    await open()
+    expect(within(guide()).getByRole('heading', { name: 'Lo que ve Rappi del MVP' })).toBeTruthy()
+  })
+
+  test('in landscape (640 to 1199 px) it names the views by their long name, as the strip shows them', async () => {
+    viewportWidth(852)
+    sessionStorage.setItem(KEY, '3')
+    window.history.replaceState(null, '', '/?vista=resumen&fuente=simulados')
+    await renderWithData(<App />)
+    expect(title()).toBe('Toca "Retención y venta cruzada" arriba y baja hasta "Dónde está la venta cruzada".')
   })
 
   test('"Explorar solo" closes it on the first step without moving the panel', async () => {

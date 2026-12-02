@@ -14,6 +14,7 @@ import {
   SNAPSHOT_FROM_EXAMPLES,
   SNAPSHOT_INFO,
 } from './lib/api.js'
+import { SIDEBAR } from './lib/breakpoints.js'
 import { formatDate } from './lib/format.js'
 import { useFallbacks, usePrototypeOffline } from './lib/useAnalytics.js'
 import { useMediaQuery } from './lib/useMediaQuery.js'
@@ -97,7 +98,7 @@ const DemoTour = import.meta.env.MODE === 'panel-html' ? lazy(() => import('./de
 export default function App() {
   const [{ view, source, section }, setUrlState] = useUrlState(VIEWS)
   // La guía (src/tutorial/): el paso abierto o null (en /tutorial, el primero; tras recargar, el que estaba abierto).
-  const [guide, setGuide] = useTutorialStep()
+  const [guide, setGuide, guideControls] = useTutorialStep()
   const fallbacks = useFallbacks()
   const prototypeOffline = usePrototypeOffline()
   const [reloadKey, setReloadKey] = useState(0)
@@ -108,7 +109,7 @@ export default function App() {
   const anchor = useRef(null)
   const guideButton = useRef(null)
   // Desde 1200 px: barra lateral con la marca, la fuente y las vistas; más angosto, las vistas son una tira fija arriba.
-  const wide = useMediaQuery('(min-width: 1200px)')
+  const wide = useMediaQuery(SIDEBAR)
   const { View, label, tabs } = VIEWS.find((item) => item.id === view)
 
   /** Vuelve al comienzo del contenido (bajo lo que queda fijo arriba) si se está más abajo. */
@@ -197,17 +198,21 @@ export default function App() {
     setAnchorKey((key) => key + 1)
   }
 
-  /** "Guía": la empieza de nuevo. Nunca toca los datos: si "Ver cómo funciona" dejó eventos de ejemplo, vuelve a la foto. */
+  /**
+   * "Guía": la retoma en el paso donde la persona salió o, si la terminó (o ya está abierta), la empieza de nuevo. Nunca
+   * toca los datos: si "Ver cómo funciona" dejó eventos de ejemplo, vuelve a la foto.
+   */
   const openGuide = () => {
     if (guide === null && isDemoActive()) {
       setDemoResponses({})
       setReloadKey((key) => key + 1)
     }
-    setGuide(0)
+    guideControls.open()
   }
 
-  const closeGuide = () => {
-    setGuide(null)
+  /** Cierra la guía; `finished` (con "Terminar"): la próxima vez empieza de nuevo. */
+  const closeGuide = ({ finished = false } = {}) => {
+    guideControls.close({ finished })
     guideButton.current?.focus({ preventScroll: true })
   }
 

@@ -36,7 +36,9 @@ describe('STEPS', () => {
         ...(step.done ? [step.done.title, ...step.done.text] : []),
         stepNote(step, 'synthetic'),
         stepNote(step, 'prototype') ?? '',
-        ...[true, false].map((wide) => instruction(step, { view: 'resumen', tab: 'resumen', wide }, VIEWS) ?? ''),
+        ...[true, false].map(
+          (wide) => instruction(step, { view: 'resumen', tab: 'resumen', wide, short: !wide }, VIEWS) ?? '',
+        ),
       ].join(' ')
       expect(text, step.id).not.toMatch(/[«»“”]/)
     }
@@ -52,41 +54,60 @@ describe('STEPS', () => {
 
 describe('instruction', () => {
   const step = (id) => STEPS.find((item) => item.id === id)
-  const narrow = (view, tab) => ({ view, tab, wide: false })
-  const wide = (view, tab) => ({ view, tab, wide: true })
+  // Bajo 640 px, el nombre corto arriba; de 640 a 1199 px, el largo arriba; desde 1200 px, el largo a la izquierda.
+  const phone = (view, tab) => ({ view, tab, wide: false, short: true })
+  const landscape = (view, tab) => ({ view, tab, wide: false, short: false })
+  const wide = (view, tab) => ({ view, tab, wide: true, short: false })
 
-  test('from another view it names the tab the person sees: short at the top, long in the sidebar', () => {
-    expect(instruction(step('venta-cruzada'), narrow('resumen', 'resumen'), VIEWS)).toBe(
+  test('from another view it names the tab as the person sees it at that width', () => {
+    expect(instruction(step('venta-cruzada'), phone('resumen', 'resumen'), VIEWS)).toBe(
       'Toca "Clientes" arriba y baja hasta "Dónde está la venta cruzada".',
+    )
+    expect(instruction(step('venta-cruzada'), landscape('resumen', 'resumen'), VIEWS)).toBe(
+      'Toca "Retención y venta cruzada" arriba y baja hasta "Dónde está la venta cruzada".',
     )
     expect(instruction(step('venta-cruzada'), wide('resumen', 'resumen'), VIEWS)).toBe(
       'Toca "Retención y venta cruzada" a la izquierda y baja hasta "Dónde está la venta cruzada".',
     )
   })
 
-  test('a section in another subtab adds that subtab; once in the view, only the subtab; once there, only how far', () => {
-    expect(instruction(step('busquedas'), narrow('resumen', 'resumen'), VIEWS)).toBe(
+  test('a section in another subtab always names the view first (its subtabs may be far above); once there, only how far', () => {
+    expect(instruction(step('busquedas'), phone('resumen', 'resumen'), VIEWS)).toBe(
       'Toca "Mochi" arriba, luego "Búsquedas", y baja hasta "Qué buscan y no encuentran".',
     )
-    expect(instruction(step('busquedas'), narrow('mochi', 'ofertas'), VIEWS)).toBe(
-      'Toca "Búsquedas" y baja hasta "Qué buscan y no encuentran".',
+    // Ya en la vista, en otra subpestaña: tocar la vista vuelve arriba, donde están sus subpestañas.
+    expect(instruction(step('busquedas'), phone('mochi', 'ofertas'), VIEWS)).toBe(
+      'Toca "Mochi" arriba, luego "Búsquedas", y baja hasta "Qué buscan y no encuentran".',
+    )
+    expect(instruction(step('busquedas'), wide('mochi', 'listas'), VIEWS)).toBe(
+      'Toca "Mochi y búsquedas" a la izquierda, luego "Búsquedas", y baja hasta "Qué buscan y no encuentran".',
+    )
+    // La primera subpestaña: tocar la vista ya la abre.
+    expect(instruction(step('ofertas'), phone('mochi', 'busquedas'), VIEWS)).toBe(
+      'Toca "Mochi" arriba y baja hasta "Lo que ofrece Mochi".',
     )
     expect(instruction(step('busquedas'), wide('mochi', 'busquedas'), VIEWS)).toBe(
       'Baja hasta "Qué buscan y no encuentran".',
     )
-    expect(instruction(step('busquedas'), { ...narrow('mochi', 'busquedas'), above: true }, VIEWS)).toBe(
+    expect(instruction(step('busquedas'), { ...phone('mochi', 'busquedas'), above: true }, VIEWS)).toBe(
       'Sube hasta "Qué buscan y no encuentran".',
     )
   })
 
+  test('step 7 with "Simulados" says the difference comes from the example data, not from Mochi', () => {
+    expect(stepNote(step('hipotesis'), 'synthetic')).toBe(
+      'Con "Simulados", si se ven dos grupos, la diferencia entre ellos la pone el generador de datos de ejemplo: puede salir positiva o negativa y no dice nada de Mochi. La respuesta real sale del piloto.',
+    )
+  })
+
   test('the last one asks to switch the source; the first one has no instruction', () => {
-    expect(instruction(STEPS.at(-1), narrow('clientes', 'pro'), VIEWS)).toBe(
+    expect(instruction(STEPS.at(-1), phone('clientes', 'pro'), VIEWS)).toBe(
       'Sube hasta arriba y, en "Usuarios y eventos", toca "Prototipo".',
     )
     expect(instruction(STEPS.at(-1), wide('clientes', 'pro'), VIEWS)).toBe(
       'A la izquierda, en "Usuarios y eventos", toca "Prototipo".',
     )
-    expect(instruction(STEPS[0], narrow('resumen', 'resumen'), VIEWS)).toBeNull()
+    expect(instruction(STEPS[0], phone('resumen', 'resumen'), VIEWS)).toBeNull()
   })
 })
 

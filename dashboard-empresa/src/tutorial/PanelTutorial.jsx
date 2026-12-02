@@ -1,21 +1,23 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { Icon } from '../components/Icon.jsx'
+import { SHORT_VIEW_NAMES, SIDEBAR } from '../lib/breakpoints.js'
 import { useMediaQuery } from '../lib/useMediaQuery.js'
 import { appTutorialHref, instruction, stepNote, STEPS } from './steps.js'
 import { useArrival } from './useArrival.js'
 import './tutorial.css'
 
 const HIGHLIGHT_MS = 2400
-// Lo que dura el "¡Bien!" antes de la instrucción siguiente.
-const CONFIRM_MS = 1500
+// Tras llegar con el atajo, el mismo botón pasa de "Llévame" a "Siguiente": un segundo toque impaciente no se salta la
+// explicación.
+const SHORTCUT_GUARD_MS = 600
 
 /**
  * La tarjeta de la guía (abierta: `step` es el paso). No es modal y no mueve el panel: dice qué tocar y la persona
- * navega; al llegar a la sección del paso (useArrival), la marca, dice "¡Bien!" y sigue con el paso siguiente. El último
- * termina cuando la persona cambia la fuente a "Prototipo". `view` y `tab` (la subpestaña) son donde está la persona;
- * `views`, las vistas del panel. `onStep(paso)` cambia de paso sin mover nada; `onShow(paso)` es el atajo ("Llévame"):
- * lleva a la sección del paso (o, en el último, cambia la fuente). `onClose` la cierra (Salir, Explorar solo, Terminar o
- * Escape).
+ * navega; al llegar a la sección del paso (useArrival), la marca, dice "¡Bien!" y deja a la vista lo que muestra esa
+ * sección hasta que la persona toca "Siguiente". El último termina cuando la persona cambia la fuente a "Prototipo".
+ * `view` y `tab` (la subpestaña) son donde está la persona; `views`, las vistas del panel. `onStep(paso)` cambia de paso
+ * sin mover nada; `onShow(paso)` es el atajo ("Llévame"): lleva a la sección del paso (o, en el último, cambia la
+ * fuente). `onClose({ finished })` la cierra (Salir, Explorar solo, Terminar o Escape; `finished`, ya terminada).
  */
 export function PanelTutorial({ step, source, view, tab, views, onStep, onShow, onClose }) {
   const card = useRef(null)
@@ -25,11 +27,16 @@ export function PanelTutorial({ step, source, view, tab, views, onStep, onShow, 
   const keepFocus = useRef(false)
   const back = useRef(false)
   const opened = useRef(false)
-  const wide = useMediaQuery('(min-width: 1200px)')
+  const scroller = useRef(null)
+  const guarded = useRef(false)
+  const wide = useMediaQuery(SIDEBAR)
+  const short = useMediaQuery(SHORT_VIEW_NAMES)
   // La llegada a la sección de un paso: { step, shortcut }; mientras es la del paso abierto, la tarjeta dice "¡Bien!".
   const [arrival, setArrival] = useState(null)
   // Dónde quedó el título del paso si no se ve ("paso:above" o "paso:below"): si la persona pasó de largo, "Sube hasta".
   const [side, setSide] = useState('')
+  // Si el texto de la tarjeta sigue más abajo (no cabe): se desvanece abajo, como pista de que hay más.
+  const [more, setMore] = useState(false)
   const stop = STEPS[step]
   const first = step === 0
   const last = step === STEPS.length - 1
@@ -38,7 +45,8 @@ export function PanelTutorial({ step, source, view, tab, views, onStep, onShow, 
   const confirming = Boolean(confirmed)
   const note = stepNote(stop, source)
   const appHref = done ? appTutorialHref(window.location) : null
-  const todo = instruction(stop, { view, tab, wide, above: side === `${step}:above` }, views)
+  const todo = instruction(stop, { view, tab, wide, short, above: side === `${step}:above` }, views)
+  const close = () => onClose({ finished: done })
 
   const go = (next, { fromBack = false } = {}) => {
     keepFocus.current = card.current.contains(document.activeElement)
@@ -51,17 +59,30 @@ export function PanelTutorial({ step, source, view, tab, views, onStep, onShow, 
     card,
     back,
     paused: confirming,
-    onArrive: (shortcut) => setArrival({ step, shortcut }),
+    onArrive: (shortcut) => {
+      // Si el foco estaba en la tarjeta ("Saltar" desaparece al llegar), pasa a "Siguiente".
+      keepFocus.current = card.current.contains(document.activeElement)
+      guarded.current = shortcut
+      setArrival({ step, shortcut })
+    },
     onSide: (where) => setSide(`${step}:${where}`),
   })
 
-  // Tras el "¡Bien!", el paso siguiente (sin mover el panel).
-  const next = useEffectEvent(() => go(step + 1))
+  // Un paso nuevo empieza a leerse desde arriba. Y tras cada cambio (o al desplazar el texto, o al cambiar el alto de la
+  // ventana) se mira si queda texto más abajo.
+  useLayoutEffect(() => {
+    scroller.current.scrollTop = 0
+  }, [step, done, confirming])
+  const measure = () => {
+    const box = scroller.current
+    setMore(box.scrollHeight - box.scrollTop - box.clientHeight > 1)
+  }
+  useLayoutEffect(measure)
+  const onResize = useEffectEvent(measure)
   useEffect(() => {
-    if (!confirming) return undefined
-    const timer = setTimeout(next, CONFIRM_MS)
-    return () => clearTimeout(timer)
-  }, [confirming])
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
 
   // Abierta, la página deja lugar abajo: cualquier sección puede subir sobre la tarjeta (tutorial.css). Y al recargar a
   // mitad del recorrido, la página vuelve arriba: el paso se retoma desde su instrucción (la sección que quedó a la vista
@@ -87,15 +108,29 @@ export function PanelTutorial({ step, source, view, tab, views, onStep, onShow, 
     keepFocus.current = false
   }, [step, first])
 
+  useEffect(() => {
+    if (!confirming) return undefined
+    const timer = setTimeout(() => (guarded.current = false), SHORTCUT_GUARD_MS)
+    return () => clearTimeout(timer)
+  }, [confirming])
+
+  // Al llegar, "Saltar" desaparece: si tenía el foco, lo toma "Siguiente" (si no, el foco queda en la página).
+  useEffect(() => {
+    if (confirming && keepFocus.current && !card.current.contains(document.activeElement)) {
+      advance.current.focus({ preventScroll: true })
+    }
+    keepFocus.current = false
+  }, [confirming])
+
   // Escape cierra la guía desde cualquier parte de la página; con una ayuda abierta, cierra solo la ayuda (se mira en
   // la captura, antes de que la ayuda se cierre con el mismo Escape).
+  const onEscape = useEffectEvent((event) => {
+    if (event.key === 'Escape' && !document.querySelector('details.help[open]')) close()
+  })
   useEffect(() => {
-    const close = (event) => {
-      if (event.key === 'Escape' && !document.querySelector('details.help[open]')) onClose()
-    }
-    document.addEventListener('keydown', close, true)
-    return () => document.removeEventListener('keydown', close, true)
-  }, [onClose])
+    document.addEventListener('keydown', onEscape, true)
+    return () => document.removeEventListener('keydown', onEscape, true)
+  }, [])
 
   // Marca un momento la sección a la que se llegó, o, mientras el primer y el último paso esperan, el selector de la
   // fuente.
@@ -120,7 +155,11 @@ export function PanelTutorial({ step, source, view, tab, views, onStep, onShow, 
     <div className="tutorial" role="dialog" aria-modal="false" aria-label="Guía del panel" tabIndex={-1} ref={card}>
       {/* Si el texto no cabe, se desplaza él: la nota de los simulados y los botones quedan siempre a la vista. */}
       <div className="tutorial-content" aria-live="polite">
-        <div className="tutorial-scroll">
+        <div
+          className={more ? 'tutorial-scroll tutorial-scroll--more' : 'tutorial-scroll'}
+          ref={scroller}
+          onScroll={measure}
+        >
           <div className="tutorial-head">
             <p className="tutorial-count">
               Paso {step + 1} de {STEPS.length}
@@ -161,14 +200,15 @@ export function PanelTutorial({ step, source, view, tab, views, onStep, onShow, 
           <Icon name="arrowRight" />
         </a>
       )}
-      {/* Las posiciones de los botones no cambian de un paso a otro: el foco sigue donde estaba. */}
+      {/* Las posiciones de los botones no cambian de un paso a otro: el foco sigue donde estaba. Al llegar, el principal
+          pasa a "Siguiente" y "Saltar" sobra. */}
       <div className="tutorial-actions">
         {!done && (
-          <button type="button" className="tutorial-link" onClick={onClose}>
+          <button type="button" className="tutorial-link" onClick={close}>
             {first ? 'Explorar solo' : 'Salir'}
           </button>
         )}
-        {!first && !last && (
+        {!first && !last && !confirming && (
           <button type="button" className="tutorial-link" onClick={() => go(step + 1)}>
             Saltar
           </button>
@@ -181,20 +221,22 @@ export function PanelTutorial({ step, source, view, tab, views, onStep, onShow, 
         )}
         <button
           type="button"
-          className={first || done ? 'text-button text-button--go' : 'text-button'}
+          className={first || done || confirming ? 'text-button text-button--go' : 'text-button'}
           ref={advance}
           onClick={() => {
             if (first) {
               card.current.focus({ preventScroll: true })
               go(1)
-            } else if (done) onClose()
-            else {
+            } else if (done) close()
+            else if (confirming) {
+              if (!guarded.current) go(step + 1)
+            } else {
               expectShortcut()
               onShow(step)
             }
           }}
         >
-          {first ? 'Empezar' : done ? 'Terminar' : last ? 'Hazlo por mí' : 'Llévame'}
+          {first ? 'Empezar' : done ? 'Terminar' : confirming ? 'Siguiente' : last ? 'Hazlo por mí' : 'Llévame'}
         </button>
       </div>
     </div>

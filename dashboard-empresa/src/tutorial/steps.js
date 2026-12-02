@@ -94,6 +94,10 @@ export const STEPS = [
     text: [
       `Contra un control con ${AGENT_NAME} apagado: H1, retención (meta +2 puntos); H2, frecuencia y Restaurantes → Turbo (+10 %); H3, "¿Encontraste lo que buscabas?" (sin umbral).`,
     ],
+    // Con los simulados, la H1 puede mostrar una diferencia negativa: que no se lea como que Mochi empeora la retención.
+    notes: {
+      synthetic: `Con "Simulados", si se ven dos grupos, la diferencia entre ellos la pone el generador de datos de ejemplo: puede salir positiva o negativa y no dice nada de ${AGENT_NAME}. La respuesta real sale del piloto.`,
+    },
   },
   {
     id: 'prototipo',
@@ -109,12 +113,12 @@ export const STEPS = [
 export const stepNote = (step, source) => ({ ...DEFAULT_NOTES, ...step.notes })[source] ?? null
 
 /**
- * Qué tocar para llegar al paso desde donde está la persona (`view` y `tab`, la subpestaña), con los nombres que ve: en
- * angosto, el corto de la vista, en la tira de arriba; desde 1200 px (`wide`), el largo, en la barra de la izquierda.
- * `above`: ya pasó de largo el título (quedó más arriba). `views`: las vistas del panel (VIEWS de App). El primer paso no
- * tiene instrucción.
+ * Qué tocar para llegar al paso desde donde está la persona (`view` y `tab`, la subpestaña), con los nombres que ve: las
+ * vistas van arriba, en una tira, y desde 1200 px (`wide`) a la izquierda; bajo 640 px (`short`) con su nombre corto
+ * (los cortes, en src/lib/breakpoints.js). `above`: ya pasó de largo el título (quedó más arriba). `views`: las vistas
+ * del panel (VIEWS de App). El primer paso no tiene instrucción.
  */
-export function instruction(step, { view, tab, wide, above = false }, views) {
+export function instruction(step, { view, tab, wide, short = false, above = false }, views) {
   if (step.source) {
     return wide
       ? 'A la izquierda, en "Usuarios y eventos", toca "Prototipo".'
@@ -124,12 +128,13 @@ export function instruction(step, { view, tab, wide, above = false }, views) {
   const target = views.find((item) => item.id === step.view)
   const subtab = target.tabs.find((item) => item.sections.includes(step.section))
   const reach = `baja hasta "${step.heading}".`
-  if (view !== step.view) {
-    // Al cambiar de vista se abre su primera subpestaña.
-    const where = wide ? `"${target.label}" a la izquierda` : `"${target.short ?? target.label}" arriba`
+  if (view !== step.view || tab !== subtab.id) {
+    // Se pide tocar la vista también si ya está abierta: sus subpestañas pueden haber quedado muy arriba, y tocarla
+    // vuelve arriba, a su primera subpestaña.
+    const name = short ? (target.short ?? target.label) : target.label
+    const where = `"${name}" ${wide ? 'a la izquierda' : 'arriba'}`
     return subtab === target.tabs[0] ? `Toca ${where} y ${reach}` : `Toca ${where}, luego "${subtab.label}", y ${reach}`
   }
-  if (tab !== subtab.id) return `Toca "${subtab.label}" y ${reach}`
   return `${above ? 'Sube' : 'Baja'} hasta "${step.heading}".`
 }
 
