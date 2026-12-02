@@ -5,8 +5,8 @@ import { useEffect, useRef } from 'react'
  * la hoja al final de `sheets`. Así "atrás" del navegador o el gesto de Android cierra primero la hoja de más arriba,
  * después el buscador y después la pantalla.
  * - Cerrarla de otra forma (su botón, tocar fuera, Escape) consume su entrada con history.back(). Ese retroceso es
- *   nuestro: la navegación y el buscador, que también escuchan `popstate`, no lo ven (este oyente va primero porque se
- *   registra al cargar el módulo, antes que los suyos, que se registran al montar).
+ *   nuestro: la navegación y el buscador, que también escuchan `popstate`, no lo ven (este oyente va en la fase de
+ *   captura: en `window` corre antes que los suyos, sin importar quién se registró primero).
  * - Un "atrás" que solo cierra hojas y vuelve a la entrada de abajo tampoco les llega: para ellos no cambió nada.
  * - Si la hoja se cierra porque abrió una pantalla encima (la ficha → "Ver tienda", el carro → "Ir a pagar"), su
  *   entrada queda debajo de la pantalla: al volver se salta sola. Antes de saltarla, el aterrizaje sí les llega a los
@@ -23,6 +23,9 @@ const openSheets = new Map()
 let ownPops = 0
 // La hoja que se acaba de cerrar y cuya entrada se va a consumir en un momento (si otra se abre antes, la reutiliza).
 let releasing = null
+// Ese momento: deja terminar un history.back() que otro código pidió en el mismo toque (el navegador lo hace después),
+// para ver si la entrada sigue arriba.
+const RELEASE_MS = 100
 
 const sheetsOf = (state) => (Array.isArray(state?.sheets) ? state.sheets : [])
 const snapshot = (state) => JSON.stringify(state ?? null)
@@ -48,7 +51,7 @@ function onPopState(event) {
 }
 
 if (typeof window !== 'undefined') {
-  window.addEventListener('popstate', onPopState)
+  window.addEventListener('popstate', onPopState, { capture: true })
   // Recargar con una hoja abierta: la hoja no vuelve, así que su entrada se deja (se vuelve a la de abajo).
   if (sheetsOf(window.history.state).length > 0) goBack()
 }
@@ -85,8 +88,9 @@ export function useSheetHistory(open, onClose, enabled = true) {
       const timer = setTimeout(() => {
         if (releasing?.id !== id) return
         releasing = null
-        goBack()
-      }, 0)
+        // Si otro retrocedió en el mismo toque, su entrada ya no está arriba: no se retrocede dos veces.
+        if (sheetsOf(window.history.state).at(-1) === id) goBack()
+      }, RELEASE_MS)
       releasing = { id, timer, base }
     }
   }, [open, enabled])

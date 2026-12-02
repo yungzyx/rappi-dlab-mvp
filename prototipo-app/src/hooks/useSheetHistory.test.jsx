@@ -160,7 +160,42 @@ test('si la hoja abre una pantalla encima, su entrada se salta al volver', async
   // Un solo "atrás" vuelve a la pantalla de debajo: la entrada de la ficha cerrada se salta.
   await back()
   await waitFor(() => expect(window.history.state).toEqual({ nav: 'store' }))
-  expect(seen.at(-1)).toMatchObject({ nav: 'store' })
+  // Los demás ven el aterrizaje en la entrada de la ficha (con el estado de debajo), no el salto propio.
+  expect(seen).toHaveLength(1)
+  expect(seen[0]).toMatchObject({ nav: 'store', sheets: [expect.any(String)] })
+})
+
+test('si otro retrocede en el mismo toque en que se cierra la hoja, no se retrocede dos veces', async () => {
+  function ClosesAndGoesBack() {
+    const [open, setOpen] = useState(true)
+    const closeAndBack = () => {
+      setOpen(false)
+      window.history.back() // otro código que vuelve, en el mismo toque
+    }
+    return (
+      <Sheet open={open} onClose={() => setOpen(false)} title="Ficha">
+        <button type="button" onClick={closeAndBack}>
+          volver
+        </button>
+      </Sheet>
+    )
+  }
+  render(<ClosesAndGoesBack />)
+  fireEvent.click(screen.getByText('volver'))
+  await act(() => new Promise((resolve) => setTimeout(resolve, 250))) // pasa el momento en que la hoja suelta su entrada
+  expect(window.history.state).toEqual({ nav: 'store' })
+})
+
+test('una hoja con inHistory={false} no entra al historial', async () => {
+  render(
+    <Sheet open onClose={() => {}} title="¡Pedido creado!" inHistory={false}>
+      <p>Estamos enviando tu pedido.</p>
+    </Sheet>,
+  )
+  expect(window.history.state).toEqual({ nav: 'store' })
+  // "Atrás" es el de la pantalla de debajo.
+  expect(await back()).toBe(true)
+  expect(seen).toEqual([{ nav: 'home' }])
 })
 
 // Como AssistantPanel: con el buscador abierto, si "atrás" deja una entrada sin él, se cierra.
