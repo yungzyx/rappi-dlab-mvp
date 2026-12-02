@@ -98,7 +98,10 @@ function conversationTrail(messages, index) {
   return trail
 }
 
-const opensToType = (session) => !session?.suggest && !session?.query && !session?.offer && !session?.product
+// Abre para escribir: sin nada que mostrar ni texto ya escrito. Con texto (una categoría de una vertical, volver desde
+// un producto) el foco no va al campo: al soltarlo se registraría una búsqueda que la persona no escribió.
+const opensToType = (session) =>
+  !session?.suggest && !session?.query && !session?.offer && !session?.product && !session?.search
 
 /**
  * Buscador con el agente: el buscador de siempre (la única entrada de texto), con lo que el agente sabe de la persona en
@@ -469,7 +472,7 @@ export default function AssistantPanel({ push, vertical, depth = 1 }) {
           <input
             ref={inputRef}
             // Al abrir para escribir, el foco va al campo (no a "Volver"); si abre a mostrar algo (una sugerencia, lo
-            // que se le pidió, una oferta o un producto), el teclado taparía la respuesta.
+            // que se le pidió, una oferta, un producto o una búsqueda ya escrita), el teclado taparía la respuesta.
             data-autofocus={opensToType(assistant.session) ? '' : undefined}
             type="search"
             aria-label="Buscar en Rappi"

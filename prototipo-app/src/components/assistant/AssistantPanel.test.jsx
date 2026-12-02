@@ -354,6 +354,23 @@ describe('teclado y lector de pantalla', () => {
     expect(document.activeElement).not.toBe(screen.getByLabelText('Buscar en Rappi'))
   })
 
+  test('si abre con una búsqueda ya escrita (una categoría, volver desde un producto), el foco no va al campo ni se registra', async () => {
+    startGuide()
+    beginSteps()
+    try {
+      await renderPanel({ open: true })
+      const field = screen.getByLabelText('Buscar en Rappi')
+      expect(field.value).toBe('cerveza')
+      expect(document.activeElement).not.toBe(field)
+      fireEvent.keyDown(document.activeElement, { key: 'Escape' })
+      await runUntilIdle()
+      expect(tracked('search')).toEqual([]) // la persona no la escribió
+      expect(JSON.parse(sessionStorage.getItem(GUIDE_KEY))).toMatchObject({ done: [] })
+    } finally {
+      endGuide()
+    }
+  })
+
   test('Tab no se sale del asistente', async () => {
     await renderPanel()
     const dialog = screen.getByRole('dialog')
