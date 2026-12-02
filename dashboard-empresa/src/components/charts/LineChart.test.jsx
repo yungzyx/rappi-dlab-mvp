@@ -36,6 +36,14 @@ describe('LineChart', () => {
     expect(readout()).toBe('Semana del 19 oct: 30')
   })
 
+  test('scrolling the page across the chart does not leave a random week picked', async () => {
+    const { plot, readout } = renderChart()
+    await act(async () => fireEvent.pointerDown(plot, { clientX: 50, pointerType: 'touch' }))
+    await act(async () => fireEvent.pointerCancel(plot, { pointerType: 'touch' }))
+    await act(async () => fireEvent.pointerLeave(plot, { pointerType: 'touch' }))
+    expect(readout()).toBe('Semana del 26 oct: 40')
+  })
+
   test('with the mouse, hovering reads a week and leaving goes back to the last complete one', async () => {
     const { plot, readout } = renderChart()
     await act(async () => fireEvent.pointerMove(plot, { clientX: 230, pointerType: 'mouse' }))

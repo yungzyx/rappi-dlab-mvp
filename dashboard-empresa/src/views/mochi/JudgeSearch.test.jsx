@@ -148,7 +148,7 @@ describe('JudgeSearch', () => {
     // Falla tarde: el error queda junto al par que se estaba guardando, y se puede volver a moverse.
     await act(async () => pending.shift()({ ok: false, status: 500, json: async () => ({}) }))
     expect(screen.getByText('"ramitas"')).toBeTruthy()
-    expect(screen.getByRole('alert').textContent).toBe('No se guardó: Algo falló al conectarnos.')
+    expect(screen.getByRole('alert').textContent).toBe('No se guardó: Algo falló. Prueba de nuevo.')
     expect(screen.getByRole('button', { name: 'Saltar' }).disabled).toBe(false)
 
     // Guarda tarde: avanza desde ese par al siguiente sin juicio.

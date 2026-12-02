@@ -5,6 +5,7 @@ import { Panel } from '../../components/Panel.jsx'
 import { EmptyState } from '../../components/States.jsx'
 import { Stats } from '../../components/Stats.jsx'
 import { formatDate, formatNumber } from '../../lib/format.js'
+import { plural } from '../../lib/labels.js'
 import { useAnalyticsMany } from '../../lib/useAnalytics.js'
 import { riskAudiences } from './audiences.js'
 import { AtRiskTable } from './AtRiskTable.jsx'
@@ -115,7 +116,7 @@ export function Churn({ source }) {
         >
           {shownAtRisk === 0 && kpis.en_riesgo > 0 && (
             <p className="table-warning status status--warn">
-              La API entregó {rows.length} filas y ninguna es de una persona en riesgo: las{' '}
+              La lista trae {formatNumber(rows.length)} {plural(rows.length, 'persona')} y ninguna está en riesgo: las{' '}
               {formatNumber(kpis.en_riesgo)} en riesgo, las más fáciles de recuperar, no alcanzan a aparecer.
             </p>
           )}

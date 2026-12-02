@@ -110,7 +110,7 @@ export function ConnectionNotices({ source, fallbacks, prototypeOffline, onRetry
             <p>
               <strong>Modo sin conexión (datos guardados):</strong> no pudimos cargar en vivo{' '}
               {describeFallbacks(fallbacks)}. Esos bloques muestran las cifras guardadas
-              {savedDates ? ` el ${savedDates}` : ''}.
+              {savedDates ? ` ${savedDates}` : ''}.
             </p>
             <button type="button" className="link-button" onClick={onRetry}>
               Reintentar

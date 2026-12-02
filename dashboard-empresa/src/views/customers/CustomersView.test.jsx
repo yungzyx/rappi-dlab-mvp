@@ -147,7 +147,7 @@ describe('CustomersView', () => {
     })
     await renderWithData(<CustomersView source="synthetic" />)
 
-    expect(screen.getByText(/ninguna es de una persona en riesgo/)).toBeTruthy()
+    expect(screen.getByText(/y ninguna está en riesgo/)).toBeTruthy()
     expect(screen.getByText('Sin concepto top')).toBeTruthy()
   })
 
