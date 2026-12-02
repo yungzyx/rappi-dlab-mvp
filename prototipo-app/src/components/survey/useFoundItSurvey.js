@@ -30,7 +30,7 @@ export const SETTLE_MS = 1200
 export const THANKS_MS = 1800
 // Lo que la pregunta espera a que se vaya: un globo o un menú de Mochi (el de la Home, LiveAgent; el flotante,
 // AgentPresence), con una oferta o no, y el aviso de privacidad de la primera visita.
-const WAIT_FOR = '.live-bubble, .agent-popover, .privacy-notice'
+const WAIT_FOR = '.live-bubble, .agent-popover, .privacy-notice, .guide-handle, .guide-card, .guide-intro'
 
 /** Los campos de un evento de la pregunta: su pantalla, la búsqueda que la originó y la pregunta con su motivo. */
 const fields = (card, extra = {}) => ({

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import './privacy-notice.css'
 
 // El aviso se muestra una vez por navegador; la clave se borra con "Borrar mis datos" (lleva el prefijo rappi-proto-).
@@ -26,12 +26,26 @@ function markSeen() {
   }
 }
 
+/** Da el aviso por leído (la bienvenida de la guía lo muestra con el mismo texto) y avisa como al cerrarlo. */
+export function acknowledgePrivacy() {
+  if (wasSeen()) return
+  markSeen()
+  window.dispatchEvent(new Event(PRIVACY_CLOSED_EVENT))
+}
+
 /**
  * Qué se guarda y cómo borrarlo, la primera vez que alguien abre la app. "Entendido" lo cierra; "Ir a Cuenta"
  * (`onOpenAccount`) también, y lleva a "Borrar mis datos".
  */
 export default function PrivacyNotice({ onOpenAccount }) {
   const [open, setOpen] = useState(() => !wasSeen())
+  // Lo dio por leído la bienvenida de la guía: el aviso se va.
+  useEffect(() => {
+    if (!open) return undefined
+    const closed = () => setOpen(false)
+    window.addEventListener(PRIVACY_CLOSED_EVENT, closed)
+    return () => window.removeEventListener(PRIVACY_CLOSED_EVENT, closed)
+  }, [open])
   if (!open) return null
 
   const close = () => {

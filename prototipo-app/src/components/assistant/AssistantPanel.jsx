@@ -15,6 +15,7 @@ import { useCart } from '../../state/CartContext'
 import { useDialog } from '../../hooks/useDialog'
 import { useProfile } from '../../state/ProfileContext'
 import { useOrders } from '../../state/OrdersContext'
+import { completeStep } from '../../state/tutorial'
 import BackButton from '../BackButton'
 import ForgetConfirm, { FORGET_TITLE } from '../ForgetConfirm'
 import Sheet from '../Sheet'
@@ -235,6 +236,7 @@ export default function AssistantPanel({ push, vertical, depth = 1 }) {
     if (!text || forgetting) return
     search.setQuery('')
     send(text, undefined, { typed: true })
+    completeStep('search') // la guía: pedirle algo a Mochi (no es una búsqueda, pero es el paso)
     bodyRef.current?.scrollTo({ top: 0 })
     askingTyped.current = true
     inputRef.current?.blur() // en el celular el teclado tapaba la respuesta
@@ -250,7 +252,9 @@ export default function AssistantPanel({ push, vertical, depth = 1 }) {
     // Paso 1 de la animación: hay que pintar la posición inicial antes de deslizar, así que el render extra es buscado.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setPhase('entering')
-    search.setQuery(session.search ?? '')
+    // Lo que propone la guía (/tutorial) se busca como una sugerencia tocada: cuenta como búsqueda terminada.
+    if (session.suggest) search.pick(session.suggest, 'guia')
+    else search.setQuery(session.search ?? '')
     conversation.setMood('wave')
     later(() => conversation.setMood('idle'), OPEN_MS + 1400)
 
