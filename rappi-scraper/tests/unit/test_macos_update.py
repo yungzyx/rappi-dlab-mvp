@@ -389,9 +389,11 @@ def test_the_watchdog_marks_its_searches_and_beats_only_when_all_respond(demo):
     assert demo.run("vigilante.sh").returncode == 0
 
     calls = demo.recorded("curl")
-    searches = [call for call in calls if "/search?" in call]
+    searches = [call for call in calls if call.endswith("/search")]
     assert len(searches) == 2
     assert all(re.search(r"-H X-Request-ID: vigilante-\d+-[12] ", call) for call in searches)
+    # Una frase de la guía de la app, otra en cada vuelta: también quedan calientes.
+    assert all(re.search(r"--data-urlencode q=\S", call) for call in searches)
     assert calls[-1].endswith(" https://latido.example.com/abc")
 
     (demo.rec / "curl.txt").unlink()
