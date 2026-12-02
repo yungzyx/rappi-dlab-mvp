@@ -17,6 +17,7 @@ import { formatPrice } from '../../state/CartContext'
 import { relativeDay } from '../orders/dates'
 import { orderTotal } from '../tracking/liveChanges'
 import dealsCrown from '../../assets/deals-crown.webp'
+import { startGuide } from '../../state/tutorial'
 import AccountSheets from './AccountSheets'
 import { APP_VERSION, PRO_PLAN, PROFILE, SECTIONS } from './data'
 import './account.css'
@@ -48,6 +49,9 @@ export default function AccountScreen({ onBack, push }) {
       events.track('agent_visibility', { origin: 'cuenta', payload: { visible: true } })
       setAgentHidden(false)
       toast(`${AGENT_NAME} está de vuelta`)
+    } else if (row.action === 'guide') {
+      startGuide()
+      onBack()
     } else if (row.action === 'replay') {
       if (resetLive()) events.track('agent_visibility', { origin: 'repetir-escena', payload: { visible: true } })
       onBack()

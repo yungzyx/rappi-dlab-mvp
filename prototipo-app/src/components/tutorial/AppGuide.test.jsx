@@ -1,0 +1,165 @@
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { useEffect } from 'react'
+import { afterEach, describe, expect, test, vi } from 'vitest'
+import { AssistantProvider, useAssistant } from '../../state/AssistantContext'
+import { CartProvider } from '../../state/CartContext'
+import { DemoProvider } from '../../state/DemoContext'
+import { ProfileProvider } from '../../state/ProfileContext'
+import { isAgentHidden, setAgentHidden } from '../../state/agentHidden'
+import { GUIDE_KEY, beginSteps, completeStep, endGuide, startGuide } from '../../state/tutorial'
+import { ToastProvider } from '../Toast'
+import AppGuide from './AppGuide'
+
+const events = vi.hoisted(() => ({ track: vi.fn(), flush: async () => {}, clear: () => {}, settled: async () => {} }))
+vi.mock('../../state/EventsContext', async (importOriginal) => ({
+  ...(await importOriginal()),
+  useEvents: () => events,
+}))
+
+// El buscador con Mochi, visto desde afuera (se lee después de cada render).
+const seen = { current: null }
+function Spy() {
+  const value = useAssistant()
+  useEffect(() => {
+    seen.current = value
+  })
+  return null
+}
+
+function renderGuide({ screen: current = 'home', goHome = () => {} } = {}) {
+  const tree = (name) => (
+    <DemoProvider>
+      <ProfileProvider>
+        <AssistantProvider>
+          <CartProvider>
+            <ToastProvider>
+              <Spy />
+              <AppGuide screen={name} goHome={goHome} />
+            </ToastProvider>
+          </CartProvider>
+        </AssistantProvider>
+      </ProfileProvider>
+    </DemoProvider>
+  )
+  const view = render(tree(current))
+  return { ...view, at: (name) => view.rerender(tree(name)) }
+}
+
+const guide = () => JSON.parse(sessionStorage.getItem(GUIDE_KEY))
+
+afterEach(() => {
+  cleanup()
+  act(() => endGuide())
+  events.track.mockClear()
+  localStorage.clear()
+  sessionStorage.clear()
+})
+
+describe('la guía de la app', () => {
+  test('sin guía no muestra nada', () => {
+    renderGuide()
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.queryByRole('button')).toBeNull()
+  })
+
+  test('la bienvenida tiene tres tarjetas; empezar da por leído el aviso de privacidad y abre el primer paso', () => {
+    act(() => startGuide())
+    renderGuide()
+    expect(screen.getByRole('dialog', { name: 'Hola, soy Mochi' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
+    expect(screen.getByRole('dialog', { name: 'Te muestro lo mejor en 3 pasos' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
+    expect(screen.getByText(/identificador anónimo/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Empezar la guía' }))
+
+    expect(localStorage.getItem('rappi-proto-privacy-seen')).not.toBeNull()
+    expect(screen.getByRole('dialog', { name: 'Pídele algo a Mochi' })).toBeTruthy()
+    expect(screen.getByText('Paso 1 de 3')).toBeTruthy()
+  })
+
+  test('"Saltar" antes de leer el aviso sale de la guía sin darlo por leído', () => {
+    act(() => startGuide())
+    renderGuide()
+    fireEvent.click(screen.getByRole('button', { name: 'Saltar' }))
+    expect(guide()).toBeNull()
+    expect(localStorage.getItem('rappi-proto-privacy-seen')).toBeNull()
+  })
+
+  test('probar la búsqueda abre el buscador con Mochi; la guía espera a que se cierre para celebrar', () => {
+    act(() => {
+      startGuide()
+      beginSteps()
+    })
+    renderGuide()
+    fireEvent.click(screen.getByRole('button', { name: 'Probar "algo para el bajón"' }))
+    expect(seen.current.isOpen).toBe(true)
+    expect(seen.current.session.suggest).toBe('algo para el bajón')
+
+    act(() => completeStep('search'))
+    expect(screen.queryByRole('dialog')).toBeNull() // dentro del buscador, solo un aviso
+    expect(screen.getByRole('status').textContent).toMatch(/Buscaste con Mochi/)
+
+    act(() => seen.current.close())
+    expect(screen.getByRole('dialog', { name: '¡Bien! Buscaste con Mochi.' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
+    expect(screen.getByRole('dialog', { name: 'Arma un plan' })).toBeTruthy()
+  })
+
+  test('plegada queda una pestañita con el paso; al tocarla vuelve la tarjeta', () => {
+    act(() => {
+      startGuide()
+      beginSteps()
+    })
+    renderGuide()
+    fireEvent.click(screen.getByRole('button', { name: 'Plegar la guía' }))
+    const handle = screen.getByRole('button', { name: 'Abrir la guía: paso 1 de 3, Pídele algo a Mochi' })
+    expect(handle.textContent).toContain('Guía · 1/3')
+    expect(document.activeElement).toBe(handle) // plegada a mano, el foco queda en la pestañita
+    fireEvent.click(handle)
+    expect(screen.getByRole('dialog', { name: 'Pídele algo a Mochi' })).toBeTruthy()
+  })
+
+  test('llegar al seguimiento cumple el pedido; al terminar, el final con ideas y "Explorar la app" la cierra', () => {
+    act(() => {
+      startGuide()
+      beginSteps()
+    })
+    const view = renderGuide()
+    fireEvent.click(screen.getByRole('button', { name: 'Saltar paso' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Saltar paso' }))
+    expect(screen.getByRole('dialog', { name: 'Pide y sigue tu pedido' })).toBeTruthy()
+    // Sin nada en el carro, lleva al plan
+    expect(screen.getByRole('button', { name: 'Ir al plan' })).toBeTruthy()
+
+    view.at('tracking')
+    expect(screen.getByRole('dialog', { name: '¡Bien! Hiciste tu primer pedido.' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Terminar' }))
+    expect(screen.getByRole('dialog', { name: '¡Listo! Ya sabes usar a Mochi' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'vino para un asado' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Explorar la app' }))
+    expect(guide()).toBeNull()
+  })
+
+  test('una idea del final la busca con Mochi y cierra la guía', () => {
+    act(() => {
+      startGuide()
+      beginSteps()
+      completeStep('search')
+      completeStep('plan')
+      completeStep('order')
+    })
+    renderGuide()
+    fireEvent.click(screen.getByRole('button', { name: 'Terminar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'regalo para mi mamá' }))
+    expect(guide()).toBeNull()
+    expect(seen.current.session.suggest).toBe('regalo para mi mamá')
+  })
+
+  test('si Mochi estaba oculto en este navegador, la guía lo trae de vuelta y lo registra', () => {
+    setAgentHidden(true)
+    act(() => startGuide())
+    renderGuide()
+    expect(isAgentHidden()).toBe(false)
+    expect(events.track).toHaveBeenCalledWith('agent_visibility', { origin: 'guia', payload: { visible: true } })
+  })
+})

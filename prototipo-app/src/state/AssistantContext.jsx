@@ -15,6 +15,8 @@ const AssistantContext = createContext(null)
  *  - offer: `{ moment, context }`, una oferta del agente que se muestra al abrir (por ejemplo "¿Qué puedo probar?", el
  *    momento `vertical_por_probar`); `query` es lo que la persona "dijo"
  *  - search: texto con el que arranca el buscador (al volver a una búsqueda que se dejó)
+ *  - suggest: una búsqueda que se hace al abrir, como una sugerencia tocada (la guía de /tutorial): se registra como
+ *    terminada, con la fuente `guia`
  */
 export function AssistantProvider({ children }) {
   const [session, setSession] = useState(null)

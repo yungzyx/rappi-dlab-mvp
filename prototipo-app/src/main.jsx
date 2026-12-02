@@ -8,8 +8,11 @@ import { API_URL } from './api/client.js'
 import ConnectionGate from './components/ConnectionGate.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
 import { reloadOnPreloadError } from './preloadError.js'
+import { startGuideFromUrl } from './state/tutorial.js'
 
 reloadOnPreloadError()
+// El QR de la presentación abre /tutorial: la guía empieza y la dirección queda en la Home.
+startGuideFromUrl()
 
 const render = () =>
   createRoot(document.getElementById('root')).render(

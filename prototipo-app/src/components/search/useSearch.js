@@ -8,8 +8,8 @@ import { useEvents } from '../../state/EventsContext'
 import { emote, useMochiThinking } from '../../state/mochiMood'
 
 // De dónde salió el texto buscado (`payload.fuente`): escrito, una sugerencia (una idea, una búsqueda reciente
-// —`reciente`— o "Lo más buscado" —`lo-mas-buscado`—) o el aviso de la corrección ("buscar tal cual"). Equivale a
-// SEARCH_SOURCE de la app de Rappi.
+// —`reciente`— o "Lo más buscado" —`lo-mas-buscado`—), el aviso de la corrección ("buscar tal cual") o la guía de
+// /tutorial (`guia`: lo que ella propone buscar). Equivale a SEARCH_SOURCE de la app de Rappi.
 const TYPED = 'tipeada'
 const SUGGESTED = 'sugerencia'
 const CORRECTION = 'correccion'

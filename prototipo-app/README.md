@@ -213,6 +213,15 @@ Tras una búsqueda, al volver a la Home o a donde se empezó, una tarjeta pregun
 
 *Después de buscar "pizza" en el buscador con Mochi y volver a la Home.*
 
+### La guía (`/tutorial`)
+
+Para quien llega por el QR de la presentación: `dlab-mvp.com/tutorial` abre la app con una bienvenida de Mochi en tres tarjetas (qué es el prototipo, los tres pasos y el aviso de privacidad, que "Empezar la guía" da por leído) y deja la dirección en `/#/home`, así una recarga no la repite. Después, tres pasos que se hacen en la app de verdad, en cualquier orden: buscar con Mochi ("Probar "algo para el bajón"" abre el buscador y busca), armar el kit del plan del día y llegar al seguimiento de un pedido. Cada paso se cumple con lo que la app ya hace (una búsqueda terminada, el kit, el seguimiento) y se celebra al volver; la tarjeta del paso se pliega en una pestañita roja arriba ("Guía · 1/3") y se puede saltar un paso o salir. Al final, ideas para buscar y el enlace al panel (`/panel/tutorial`).
+
+- La guía vive en la pestaña (sessionStorage, `rappi-proto-guia`): "Borrar mis datos" también la borra. Cuenta → Configuración → "Ver la guía de la app" la vuelve a empezar.
+- Si Mochi estaba oculto en ese navegador, la guía lo muestra y lo registra (`agent_visibility` con origen `guia`). La búsqueda del primer paso queda como un `search` con `payload.fuente = 'guia'`.
+- Solo en "Prototipo final" con Mochi a la vista se pide el plan; si no, ese paso se salta solo.
+- En la demo sin conexión se abre con `#/tutorial` al final de la dirección del archivo.
+
 ### Compra completa
 
 | Checkout | Seguimiento | Entregado |

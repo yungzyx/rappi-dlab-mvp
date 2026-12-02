@@ -250,7 +250,9 @@ export default function AssistantPanel({ push, vertical, depth = 1 }) {
     // Paso 1 de la animación: hay que pintar la posición inicial antes de deslizar, así que el render extra es buscado.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setPhase('entering')
-    search.setQuery(session.search ?? '')
+    // Lo que propone la guía (/tutorial) se busca como una sugerencia tocada: cuenta como búsqueda terminada.
+    if (session.suggest) search.pick(session.suggest, 'guia')
+    else search.setQuery(session.search ?? '')
     conversation.setMood('wave')
     later(() => conversation.setMood('idle'), OPEN_MS + 1400)
 

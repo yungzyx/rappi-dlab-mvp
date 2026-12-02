@@ -1,0 +1,348 @@
+/* ---------- La guía de la app (/tutorial) ---------- */
+
+/* Bienvenida y final: una tarjeta sobre toda la app (también sobre el aviso de privacidad y las hojas) */
+.guide-intro {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-guide-intro);
+  display: grid;
+  align-items: end;
+  padding: calc(var(--status-zone) + 12px) 12px calc(12px + env(safe-area-inset-bottom, 0px));
+  background: rgba(22, 22, 22, 0.45);
+  animation: guide-fade var(--duration-normal) var(--ease-out);
+}
+
+.guide-intro-card {
+  display: grid;
+  gap: 14px;
+  max-height: 100%;
+  overflow-y: auto;
+  padding: 18px 20px 20px;
+  border-radius: 28px;
+  background: var(--surface);
+  box-shadow: var(--glass-shadow);
+  animation: guide-rise var(--duration-normal) var(--ease-out);
+}
+
+.guide-intro-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+}
+
+.guide-intro-mascot {
+  display: grid;
+  place-items: center;
+  min-height: 112px;
+}
+
+.guide-intro h2,
+.guide-card h2 {
+  color: var(--ink);
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.guide-intro-body {
+  display: grid;
+  gap: 10px;
+}
+
+.guide-intro p,
+.guide-card p {
+  color: var(--ink-2);
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.guide-intro .guide-note {
+  color: var(--ink-3);
+  font-size: 14px;
+}
+
+.guide-list {
+  display: grid;
+  gap: 10px;
+  padding: 0;
+  list-style: none;
+  counter-reset: guide-step;
+}
+
+.guide-list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 650;
+  counter-increment: guide-step;
+}
+
+.guide-list li::before {
+  content: counter(guide-step);
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-weight: 800;
+}
+
+.guide-ideas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.guide-idea {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 99px;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.guide-tips {
+  display: grid;
+  gap: 6px;
+  padding-left: 18px;
+  color: var(--ink-2);
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+/* Botones: el principal a lo ancho; el secundario, debajo */
+.guide-actions {
+  display: grid;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.guide-primary,
+.guide-secondary {
+  display: grid;
+  place-items: center;
+  min-height: 50px;
+  padding: 0 18px;
+  border-radius: 99px;
+  font-size: 16px;
+  font-weight: 800;
+  text-align: center;
+  text-decoration: none;
+}
+
+.guide-primary {
+  background: var(--rappi-red-ink);
+  color: var(--surface);
+}
+
+.guide-secondary {
+  background: var(--surface-muted);
+  color: var(--ink);
+}
+
+.guide-text-button,
+.guide-exit {
+  min-height: 44px;
+  padding: 0 12px;
+  background: none;
+  color: var(--ink-2);
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.guide-dots {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.guide-dots i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--line);
+}
+
+.guide-dots i.is-on {
+  width: 22px;
+  border-radius: 99px;
+  background: var(--rappi-red-ink);
+}
+
+.guide-dots i.is-done {
+  background: var(--green-deep);
+}
+
+.guide-dots i.is-skipped {
+  background: var(--ink-3);
+}
+
+/* ---------- Un paso: tarjeta arriba (bajo la franja de estado), con un velo que la pliega ---------- */
+.guide-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-guide);
+  background: rgba(22, 22, 22, 0.28);
+  animation: guide-fade var(--duration-fast) var(--ease-out);
+}
+
+.guide-card {
+  position: absolute;
+  top: calc(var(--status-zone) + env(safe-area-inset-top, 0px) + 8px);
+  left: 12px;
+  right: 12px;
+  z-index: var(--z-guide);
+  display: grid;
+  gap: 8px;
+  max-height: calc(100% - var(--status-zone) - 120px);
+  overflow-y: auto;
+  padding: 14px 18px 8px;
+  border-radius: 24px;
+  background: var(--surface);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.22);
+  animation: guide-drop var(--duration-normal) var(--ease-out);
+}
+
+.guide-card-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.guide-count {
+  color: var(--accent-ink);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.guide-fold {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -6px -10px -6px auto;
+  border-radius: 50%;
+  background: none;
+  color: var(--ink-2);
+  transform: rotate(180deg);
+}
+
+.guide-card h2 {
+  margin-bottom: 4px;
+  font-size: 21px;
+}
+
+.guide-card .guide-actions {
+  margin-top: 12px;
+}
+
+.guide-done-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.guide-check {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--green-deep);
+  color: var(--surface);
+  animation: guide-pop 420ms var(--ease-out);
+}
+
+.guide-exit {
+  justify-self: center;
+  font-size: 14px;
+  color: var(--ink-3);
+}
+
+/* ---------- La guía plegada: una pestañita colgando arriba, al centro ---------- */
+.guide-handle {
+  position: absolute;
+  top: calc(var(--status-zone) + env(safe-area-inset-top, 0px));
+  /* Un poco a la derecha del centro: a la izquierda quedan la dirección de la Home y los títulos */
+  left: calc(50% + 44px);
+  z-index: var(--z-guide);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px 0 6px;
+  border-radius: 0 0 16px 16px;
+  background: var(--rappi-red-ink);
+  color: var(--surface);
+  font-size: 13px;
+  font-weight: 800;
+  box-shadow: 0 6px 16px rgba(190, 59, 31, 0.35);
+  translate: -50% 0;
+  animation: guide-hang var(--duration-normal) var(--ease-out);
+}
+
+/* El área que se puede tocar llega a 44 px aunque la pestaña sea más baja */
+.guide-handle::before {
+  content: '';
+  position: absolute;
+  inset: -8px -4px -6px;
+}
+
+.guide-handle .mascot {
+  flex: none;
+}
+
+@keyframes guide-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes guide-rise {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
+@keyframes guide-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-16px);
+  }
+}
+
+@keyframes guide-hang {
+  from {
+    translate: -50% -100%;
+  }
+}
+
+@keyframes guide-pop {
+  0% {
+    transform: scale(0.4);
+  }
+  70% {
+    transform: scale(1.15);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guide-intro,
+  .guide-intro-card,
+  .guide-scrim,
+  .guide-card,
+  .guide-handle,
+  .guide-check {
+    animation: none;
+  }
+}
