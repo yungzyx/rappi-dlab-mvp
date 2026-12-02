@@ -1,5 +1,5 @@
 import { AGENT_NAME } from './lib/agentName.js'
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { Header } from './components/shell/Header.jsx'
 import { PageHeader } from './components/shell/PageHeader.jsx'
 import { ConnectionNotices } from './components/shell/ProvenanceBanner.jsx'
@@ -118,6 +118,13 @@ export default function App() {
     const start = main.current.getBoundingClientRect().top + window.scrollY - fixed
     if (window.scrollY > start) window.scrollTo({ top: start })
   }
+
+  // "Atrás" y "adelante" del navegador cambian de vista (useUrlState) como tocarla: vuelven al comienzo del contenido.
+  const onHistoryMove = useEffectEvent(toContentStart)
+  useEffect(() => {
+    window.addEventListener('popstate', onHistoryMove)
+    return () => window.removeEventListener('popstate', onHistoryMove)
+  }, [])
 
   /**
    * Cambia de vista; con `section` (el id del título de una sección), abre su subpestaña, llega a esa sección y le pasa

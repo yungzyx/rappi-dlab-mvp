@@ -267,4 +267,98 @@ describe('App', () => {
     expect(await screen.findByText('Modo sin conexión (datos guardados):')).toBeTruthy()
     expect(await screen.findByText('62,6%')).toBeTruthy()
   })
+
+  describe('the history: a view or a sub-tab is an entry, "atrás" and "adelante" go back to it', () => {
+    const entries = () => window.history.length
+    const panel = () => screen.getByRole('tabpanel').id
+    /** "Atrás" (-1) o "adelante" (1) del navegador: espera el popstate. */
+    const travel = (delta) =>
+      act(async () => {
+        const popped = new Promise((done) => window.addEventListener('popstate', done, { once: true }))
+        window.history.go(delta)
+        await popped
+      })
+
+    // Sin entradas hacia adelante de otro test: cada uno empieza al final del historial.
+    beforeEach(() => window.history.pushState(null, '', '/'))
+
+    test('changing the view adds an entry; back and forward return to each view', async () => {
+      serveFixtures()
+      const start = entries()
+      await renderWithData(<App />)
+      expect(entries()).toBe(start) // la entrada inicial no se duplica
+
+      await act(async () => fireEvent.click(screen.getByRole('tab', { name: 'Retención y venta cruzada' })))
+      await act(async () => fireEvent.click(screen.getByRole('tab', { name: 'Mochi y búsquedas' })))
+      const nav = screen.getByRole('navigation', { name: 'Secciones de esta vista' })
+      await act(async () => fireEvent.click(within(nav).getByRole('button', { name: 'Búsquedas' })))
+      expect(entries()).toBe(start + 3)
+      expect(window.location.search).toBe('?vista=mochi&fuente=simulados&seccion=busquedas')
+
+      await travel(-1)
+      expect(panel()).toBe('panel-mochi')
+      expect(screen.getByRole('heading', { name: 'Lo que ofrece Mochi' })).toBeTruthy()
+      expect(window.location.search).toBe('?vista=mochi&fuente=simulados')
+
+      await travel(-1)
+      expect(panel()).toBe('panel-clientes')
+      expect(screen.getByRole('tab', { name: 'Retención y venta cruzada' }).getAttribute('aria-selected')).toBe('true')
+      expect(window.location.search).toBe('?vista=clientes&fuente=simulados')
+
+      await travel(-1)
+      expect(panel()).toBe('panel-resumen')
+      expect(window.location.search).toBe('?vista=resumen&fuente=simulados')
+
+      await travel(1)
+      expect(panel()).toBe('panel-clientes')
+      await travel(1)
+      expect(panel()).toBe('panel-mochi')
+      await travel(1)
+      expect(screen.getByRole('heading', { name: 'Qué buscan y no encuentran' })).toBeTruthy()
+      expect(window.location.search).toBe('?vista=mochi&fuente=simulados&seccion=busquedas')
+      expect(entries()).toBe(start + 3) // volver y avanzar no agrega entradas
+    })
+
+    test('back goes to the start of the content, as tapping a view does', async () => {
+      serveFixtures()
+      await renderWithData(<App />)
+      await act(async () => fireEvent.click(screen.getByRole('tab', { name: 'Retención y venta cruzada' })))
+
+      // La persona bajó: el contenido empieza 300 px más abajo del comienzo de la página y está en los 2000.
+      const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+      vi.spyOn(window, 'scrollY', 'get').mockReturnValue(2000)
+      vi.spyOn(screen.getByRole('tabpanel'), 'getBoundingClientRect').mockReturnValue({ top: -1700 })
+      await travel(-1)
+      expect(panel()).toBe('panel-resumen')
+      expect(scrollTo).toHaveBeenCalledExactlyOnceWith({ top: 300 })
+    })
+
+    test('tapping the active view or changing the source adds no entry, and back keeps the source', async () => {
+      serveFixtures()
+      await renderWithData(<App />)
+      const start = entries()
+
+      await act(async () => fireEvent.click(screen.getByRole('tab', { name: 'Resumen' })))
+      await act(async () => fireEvent.click(screen.getByRole('tab', { name: 'Resumen' })))
+      expect(entries()).toBe(start)
+
+      await act(async () => fireEvent.click(screen.getByRole('tab', { name: 'Retención y venta cruzada' })))
+      await act(async () => fireEvent.click(screen.getByRole('tab', { name: 'Retención y venta cruzada' })))
+      expect(entries()).toBe(start + 1)
+
+      await act(async () => fireEvent.click(screen.getByRole('radio', { name: 'Prototipo' })))
+      expect(entries()).toBe(start + 1)
+      expect(window.location.search).toBe('?vista=clientes&fuente=prototipo')
+
+      // La fuente no es navegación: "atrás" cambia la vista y deja "Prototipo".
+      await travel(-1)
+      expect(panel()).toBe('panel-resumen')
+      expect(screen.getByRole('radio', { name: 'Prototipo' }).checked).toBe(true)
+      expect(screen.getByText('Datos del prototipo:')).toBeTruthy()
+      expect(window.location.search).toBe('?vista=resumen&fuente=prototipo')
+      await travel(1)
+      expect(panel()).toBe('panel-clientes')
+      expect(window.location.search).toBe('?vista=clientes&fuente=prototipo')
+    })
+  })
 })
