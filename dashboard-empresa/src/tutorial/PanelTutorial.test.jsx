@@ -5,8 +5,47 @@ import { renderWithData, resetApi, serveFixtures } from '../test/fixtureApi.js'
 import { STEPS } from './steps.js'
 
 const KEY = 'panel-empresa:guia'
-const guide = () => screen.queryByRole('dialog', { name: /./ })
+const guide = () => screen.queryByRole('dialog', { name: 'Guía del panel' })
+const title = () => within(guide()).getByRole('heading').textContent
 const click = (name) => act(async () => fireEvent.click(within(guide()).getByRole('button', { name })))
+const tap = (element) => act(async () => fireEvent.click(element))
+const wait = (ms) => act(async () => vi.advanceTimersByTime(ms))
+const highlighted = (id) => document.getElementById(id).closest('section').classList.contains('tutorial-highlight')
+
+// jsdom no tiene diseño: cada título está donde el test lo pone (`place`, como si la persona se hubiera desplazado hasta
+// ahí); sin lugar, no se ve. La tira de las vistas ocupa los primeros 44 px y la tarjeta, desde los 500.
+const positions = new Map()
+const place = (id, top) => (top === null ? positions.delete(id) : positions.set(id, top))
+const box = (top, height, left = 0, right = 390) => ({ top, bottom: top + height, height, left, right, width: right })
+
+function mockLayout() {
+  positions.clear()
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function () {
+    if (this.classList.contains('sidenav')) return box(0, 44)
+    if (this.classList.contains('tutorial')) return box(500, 250, 12, 378)
+    return positions.has(this.id) ? box(positions.get(this.id), 28, 16, 374) : box(0, 0)
+  })
+  // El panel solo se mueve con el atajo: el resto del tiempo, nadie lo desplaza.
+  const scrolls = vi.fn()
+  Element.prototype.scrollIntoView = scrolls
+  onTestFinished(() => delete Element.prototype.scrollIntoView)
+  return scrolls
+}
+
+/** Solo los temporizadores son de mentira: los datos y los cuadros de animación siguen de verdad. */
+const fakeTimers = () => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] })
+
+/**
+ * La persona llega al título `id` (y se queda): la guía lo confirma y, tras el "¡Bien!", pasa al paso siguiente. Antes,
+ * la guía mira una vez: al empezar el paso, el título no estaba a la vista.
+ */
+async function arrive(id, top = 120) {
+  await wait(150)
+  place(id, top)
+  await wait(450)
+  expect(guide().querySelector('.tutorial-title--ok'), id).toBeTruthy()
+  await wait(1500)
+}
 
 describe('la guía del panel', () => {
   beforeEach(() => {
@@ -17,6 +56,7 @@ describe('la guía del panel', () => {
   })
 
   afterEach(() => {
+    vi.useRealTimers()
     resetApi()
     sessionStorage.clear()
   })
@@ -32,71 +72,176 @@ describe('la guía del panel', () => {
     await renderWithData(<App />)
 
     const card = guide()
-    expect(card.getAttribute('aria-labelledby')).toBe('tutorial-title')
     expect(within(card).getByRole('heading', { name: 'Lo que ve Rappi del MVP' })).toBeTruthy()
     expect(within(card).getByText(`Paso 1 de ${STEPS.length}`)).toBeTruthy()
     expect(within(card).getByText('Ahora ves "Simulados": cifras de ejemplo, no evidencia.')).toBeTruthy()
     expect(within(card).queryByRole('button', { name: 'Atrás' })).toBeNull()
+    expect(within(card).queryByRole('button', { name: 'Saltar' })).toBeNull()
     expect(within(card).getByRole('button', { name: 'Explorar solo' })).toBeTruthy()
     expect(document.activeElement).toBe(within(card).getByRole('button', { name: 'Empezar' }))
+    expect(document.querySelector('.app-source .segmented').classList).toContain('tutorial-highlight')
     expect(window.location.pathname).toBe('/')
     expect(window.location.search).toContain('fuente=simulados')
     expect(sessionStorage.getItem(KEY)).toBe('0')
   })
 
-  test('each step opens its view and section without taking the focus from the card; the last one shows the prototype', async () => {
+  test('each step says what to tap; the person navigates and the guide moves on when they get there', async () => {
     vi.stubEnv('BASE_URL', '/panel/') // como en producción: el panel bajo /panel/ y la app en la raíz
     onTestFinished(() => vi.unstubAllEnvs())
+    const scrolls = mockLayout()
     window.history.replaceState(null, '', '/tutorial')
+    fakeTimers()
     await renderWithData(<App />)
-    const advance = within(guide()).getByRole('button', { name: 'Empezar' })
 
     await click('Empezar')
-    expect(within(guide()).getByRole('heading', { name: 'Qué cambió y cómo va' })).toBeTruthy()
-    expect(window.location.search).toBe('?vista=resumen&fuente=simulados')
-    expect(document.getElementById('que-cambio').closest('section').classList).toContain('tutorial-highlight')
+    expect(title()).toBe('Baja hasta "Cómo va".')
     expect(within(guide()).getByText('Con "Simulados", estas cifras son de ejemplo: no son evidencia.')).toBeTruthy()
-    expect(document.activeElement).toBe(advance)
     expect(sessionStorage.getItem(KEY)).toBe('1')
+    expect(document.activeElement).toBe(guide()) // la tarjeta, no "Llévame": el atajo no es lo principal
+    expect(document.getElementById('como-va').textContent).toBe(STEPS[1].heading)
 
-    await click('Siguiente')
-    expect(document.getElementById('que-decidir')).toBeTruthy()
+    // Al llegar: la sección marcada y "¡Bien!"; un momento después, la instrucción siguiente.
+    await wait(150)
+    place('como-va', 120)
+    await wait(450)
+    expect(title()).toBe('¡Bien! Llegaste a "Cómo va".')
+    expect(highlighted('como-va')).toBe(true)
+    await wait(1500)
+    expect(title()).toBe('Baja hasta "Qué decidir".')
+    expect(within(guide()).getByText(`Paso 3 de ${STEPS.length}`)).toBeTruthy()
 
-    await click('Siguiente')
-    expect(window.location.search).toBe('?vista=clientes&fuente=simulados')
+    await arrive('que-decidir')
+    expect(title()).toBe('Toca "Clientes" arriba y baja hasta "Dónde está la venta cruzada".')
     expect(within(guide()).getByText(/Esta tabla es de Rappi/)).toBeTruthy()
-    expect(document.getElementById('venta-cruzada').closest('section').classList).toContain('tutorial-highlight')
 
-    await click('Siguiente')
-    expect(window.location.search).toBe('?vista=mochi&fuente=simulados')
-    expect(within(guide()).getByRole('heading', { name: 'Lo que ofrece Mochi' })).toBeTruthy()
+    // La persona toca la vista: la instrucción sigue desde donde está.
+    await tap(screen.getByRole('tab', { name: 'Retención y venta cruzada' }))
+    expect(window.location.search).toBe('?vista=clientes&fuente=simulados')
+    expect(title()).toBe('Baja hasta "Dónde está la venta cruzada".')
+    await arrive('venta-cruzada', 60)
 
-    await click('Siguiente')
+    expect(title()).toBe('Toca "Mochi" arriba y baja hasta "Lo que ofrece Mochi".')
+    await tap(screen.getByRole('tab', { name: 'Mochi y búsquedas' }))
+    await arrive('ofertas')
+
+    expect(title()).toBe('Toca "Búsquedas" y baja hasta "Qué buscan y no encuentran".')
+    await tap(screen.getByRole('button', { name: 'Búsquedas' }))
     expect(window.location.search).toBe('?vista=mochi&fuente=simulados&seccion=busquedas')
+    await arrive('busquedas')
 
-    await click('Siguiente')
-    expect(window.location.search).toBe('?vista=experimentos&fuente=simulados')
-    expect(document.getElementById('hipotesis')).toBeTruthy()
+    expect(title()).toBe('Toca "Experimentos" arriba y baja hasta "Las tres hipótesis".')
+    await tap(screen.getByRole('tab', { name: 'Experimentos' }))
+    await arrive('hipotesis')
 
-    await click('Siguiente')
-    expect(window.location.search).toBe('?vista=resumen&fuente=prototipo')
-    expect(screen.getByRole('radio', { name: 'Prototipo' }).checked).toBe(true)
+    // El último: la persona cambia la fuente; entonces, "Terminar" y "Probar la app".
+    expect(title()).toBe('Sube hasta arriba y, en "Usuarios y eventos", toca "Prototipo".')
     expect(within(guide()).getByText(`Paso ${STEPS.length} de ${STEPS.length}`)).toBeTruthy()
+    expect(within(guide()).queryByRole('button', { name: 'Saltar' })).toBeNull()
+    expect(within(guide()).queryByRole('link', { name: 'Probar la app' })).toBeNull()
+    expect(document.querySelector('.app-source .segmented').classList).toContain('tutorial-highlight')
+    await tap(screen.getByRole('radio', { name: 'Prototipo' }))
+    expect(window.location.search).toBe('?vista=experimentos&fuente=prototipo')
+    expect(title()).toBe('Ahora ves "Prototipo"')
     expect(within(guide()).queryByText(/"Simulados"/)).toBeNull()
     expect(within(guide()).getByRole('link', { name: 'Probar la app' }).getAttribute('href')).toBe('/tutorial')
     expect(within(guide()).queryByRole('button', { name: 'Salir' })).toBeNull()
-    expect(document.activeElement).toBe(within(guide()).getByRole('button', { name: 'Terminar' }))
 
-    // Atrás vuelve al paso anterior (y a su vista); la fuente queda como está.
-    await click('Atrás')
-    expect(window.location.search).toBe('?vista=experimentos&fuente=prototipo')
-    expect(within(guide()).getByRole('heading', { name: 'Las tres hipótesis' })).toBeTruthy()
+    // La guía nunca desplazó el panel: lo hizo la persona.
+    expect(scrolls).not.toHaveBeenCalled()
 
-    await click('Siguiente')
     await click('Terminar')
     expect(guide()).toBeNull()
     expect(sessionStorage.getItem(KEY)).toBeNull()
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Ver la guía del panel' }))
+  })
+
+  test('a section already in view when the step starts does not skip it: it waits a few seconds', async () => {
+    mockLayout()
+    window.history.replaceState(null, '', '/tutorial')
+    fakeTimers()
+    await renderWithData(<App />)
+    place('como-va', 200)
+
+    await click('Empezar')
+    await wait(1500)
+    expect(title()).toBe('Baja hasta "Cómo va".')
+    await wait(1650)
+    expect(title()).toBe('¡Bien! Llegaste a "Cómo va".')
+  })
+
+  test('a section already in view counts once the person scrolls and leaves it in view', async () => {
+    mockLayout()
+    window.history.replaceState(null, '', '/tutorial')
+    fakeTimers()
+    await renderWithData(<App />)
+    place('como-va', 400)
+    await click('Empezar')
+    await wait(300)
+
+    const scrollY = Object.getOwnPropertyDescriptor(window, 'scrollY')
+    Object.defineProperty(window, 'scrollY', { value: 120, configurable: true })
+    onTestFinished(() => (scrollY ? Object.defineProperty(window, 'scrollY', scrollY) : delete window.scrollY))
+    place('como-va', 280)
+    await wait(450)
+    expect(title()).toBe('¡Bien! Llegaste a "Cómo va".')
+  })
+
+  test('if the person goes past the heading, the instruction says to go back up', async () => {
+    mockLayout()
+    window.history.replaceState(null, '', '/tutorial')
+    fakeTimers()
+    await renderWithData(<App />)
+    await click('Empezar')
+
+    place('como-va', -300)
+    await wait(150)
+    expect(title()).toBe('Sube hasta "Cómo va".')
+    place('como-va', 520) // bajo la tarjeta: otra vez más abajo
+    await wait(150)
+    expect(title()).toBe('Baja hasta "Cómo va".')
+  })
+
+  test('only a heading seen whole, below the strip of views and above the card, counts; passing by does not', async () => {
+    mockLayout()
+    window.history.replaceState(null, '', '/tutorial')
+    fakeTimers()
+    await renderWithData(<App />)
+    await click('Empezar')
+
+    place('como-va', 520) // bajo la tarjeta
+    await wait(1000)
+    place('como-va', 20) // bajo la tira de las vistas
+    await wait(1000)
+    place('como-va', 300) // a la vista, pero solo un instante
+    await wait(150)
+    place('como-va', null)
+    await wait(1000)
+    expect(title()).toBe('Baja hasta "Cómo va".')
+
+    place('como-va', 300)
+    await wait(450)
+    expect(title()).toBe('¡Bien! Llegaste a "Cómo va".')
+  })
+
+  test('"Atrás" goes back to the previous instruction; its section, still in view, counts only once it comes back', async () => {
+    mockLayout()
+    window.history.replaceState(null, '', '/tutorial')
+    fakeTimers()
+    await renderWithData(<App />)
+    await click('Empezar')
+    await arrive('como-va')
+    expect(title()).toBe('Baja hasta "Qué decidir".')
+
+    await click('Atrás')
+    expect(title()).toBe('Baja hasta "Cómo va".')
+    await wait(5000)
+    expect(title()).toBe('Baja hasta "Cómo va".')
+
+    place('como-va', null)
+    await wait(300)
+    place('como-va', 120)
+    await wait(450)
+    expect(title()).toBe('¡Bien! Llegaste a "Cómo va".')
   })
 
   test('back to the first step, the focus stays in the card (its "Atrás" is gone)', async () => {
@@ -108,15 +253,49 @@ describe('la guía del panel', () => {
     expect(document.activeElement).toBe(within(guide()).getByRole('button', { name: 'Empezar' }))
   })
 
-  test('a reload mid-way resumes the saved step, back at its view even if the panel had moved', async () => {
+  test('a reload mid-way resumes the saved step where the person is, and "Llévame" takes them there', async () => {
+    const scrolls = mockLayout()
     sessionStorage.setItem(KEY, '3')
-    window.history.replaceState(null, '', '/?vista=mochi&fuente=simulados')
+    window.history.replaceState(null, '', '/?vista=resumen&fuente=simulados')
+    fakeTimers()
     await renderWithData(<App />)
-    expect(within(guide()).getByRole('heading', { name: 'Dónde está la venta cruzada' })).toBeTruthy()
+    await wait(300)
     expect(within(guide()).getByText(`Paso 4 de ${STEPS.length}`)).toBeTruthy()
-    await act(() => new Promise((resolve) => requestAnimationFrame(resolve))) // lleva al paso en el cuadro siguiente
+    expect(title()).toBe('Toca "Clientes" arriba y baja hasta "Dónde está la venta cruzada".')
+    expect(window.location.search).toBe('?vista=resumen&fuente=simulados') // retomar no mueve el panel
+
+    // El atajo: abre la vista, lleva a la sección y, al verla, sigue ("Aquí está" en vez de "¡Bien!").
+    const shortcut = within(guide()).getByRole('button', { name: 'Llévame' })
+    shortcut.focus()
+    await click('Llévame')
     expect(window.location.search).toBe('?vista=clientes&fuente=simulados')
-    expect(document.getElementById('venta-cruzada')).toBeTruthy()
+    expect(scrolls.mock.contexts.map((element) => element.id)).toContain('venta-cruzada')
+    place('venta-cruzada', 56)
+    await wait(450)
+    expect(title()).toBe('Aquí está "Dónde está la venta cruzada".')
+    await wait(1500)
+    expect(title()).toBe('Toca "Mochi" arriba y baja hasta "Lo que ofrece Mochi".')
+    expect(document.activeElement).toBe(shortcut) // el foco sigue en el mismo botón
+  })
+
+  test('"Saltar" moves on without moving the panel; on the last step the shortcut switches the source', async () => {
+    const scrolls = mockLayout()
+    sessionStorage.setItem(KEY, '6')
+    window.history.replaceState(null, '', '/?vista=resumen&fuente=simulados')
+    fakeTimers()
+    await renderWithData(<App />)
+    expect(title()).toBe('Toca "Experimentos" arriba y baja hasta "Las tres hipótesis".')
+
+    await click('Saltar')
+    expect(title()).toBe('Sube hasta arriba y, en "Usuarios y eventos", toca "Prototipo".')
+    expect(window.location.search).toBe('?vista=resumen&fuente=simulados')
+    expect(scrolls).not.toHaveBeenCalled()
+
+    within(guide()).getByRole('button', { name: 'Hazlo por mí' }).focus()
+    await click('Hazlo por mí')
+    expect(screen.getByRole('radio', { name: 'Prototipo' }).checked).toBe(true)
+    expect(title()).toBe('Ahora ves "Prototipo"')
+    expect(document.activeElement).toBe(within(guide()).getByRole('button', { name: 'Terminar' }))
   })
 
   test('Escape closes it from anywhere, and "Salir" too; "Guía" opens it again from the start', async () => {

@@ -1,19 +1,23 @@
 import { afterEach, describe, expect, test } from 'vitest'
 import { tabOf, VIEWS } from '../App.jsx'
 import { visitTheme } from '../lib/useTheme.js'
-import { appTutorialHref, isTutorialPath, stepNote, STEPS, withoutTutorial } from './steps.js'
+import { appTutorialHref, instruction, isTutorialPath, stepNote, STEPS, withoutTutorial } from './steps.js'
 import TEMA_JS from '../../public/tema.js?raw'
 
 describe('STEPS', () => {
-  test('every step but the first points to a section heading of a view (the one ?seccion= reaches)', () => {
+  test('every step between the first and the last points to a section heading of a view (the one ?seccion= reaches)', () => {
     const [first, ...rest] = STEPS
+    const last = rest.pop()
     expect(first.section).toBeUndefined()
     expect(first.highlight).toBeTruthy()
+    expect(last.section).toBeUndefined()
+    expect(last.done.title).toBeTruthy()
     for (const step of rest) {
       const view = VIEWS.find((item) => item.id === step.view)
       expect(view, step.id).toBeTruthy()
       const tab = view.tabs.find((item) => item.id === tabOf(step.view, step.section))
       expect(tab.sections, step.id).toContain(step.section)
+      expect(step.heading, step.id).toBeTruthy()
     }
     expect(STEPS.map((step) => step.id)).toEqual([...new Set(STEPS.map((step) => step.id))])
   })
@@ -26,7 +30,14 @@ describe('STEPS', () => {
   test('with "Simulados" every step says the figures are examples or not from this source; new text uses straight quotes', () => {
     for (const step of STEPS) {
       expect(stepNote(step, 'synthetic'), step.id).toMatch(/"Simulados"/)
-      const text = [step.title, ...step.text, stepNote(step, 'synthetic'), stepNote(step, 'prototype') ?? ''].join(' ')
+      const text = [
+        step.title ?? '',
+        ...step.text,
+        ...(step.done ? [step.done.title, ...step.done.text] : []),
+        stepNote(step, 'synthetic'),
+        stepNote(step, 'prototype') ?? '',
+        ...[true, false].map((wide) => instruction(step, { view: 'resumen', tab: 'resumen', wide }, VIEWS) ?? ''),
+      ].join(' ')
       expect(text, step.id).not.toMatch(/[«»“”]/)
     }
     expect(stepNote(STEPS[1], 'prototype')).toMatch(/no es evidencia/i)
@@ -36,6 +47,46 @@ describe('STEPS', () => {
         'prototype',
       ),
     ).toMatch(/tabla es de Rappi/)
+  })
+})
+
+describe('instruction', () => {
+  const step = (id) => STEPS.find((item) => item.id === id)
+  const narrow = (view, tab) => ({ view, tab, wide: false })
+  const wide = (view, tab) => ({ view, tab, wide: true })
+
+  test('from another view it names the tab the person sees: short at the top, long in the sidebar', () => {
+    expect(instruction(step('venta-cruzada'), narrow('resumen', 'resumen'), VIEWS)).toBe(
+      'Toca "Clientes" arriba y baja hasta "Dónde está la venta cruzada".',
+    )
+    expect(instruction(step('venta-cruzada'), wide('resumen', 'resumen'), VIEWS)).toBe(
+      'Toca "Retención y venta cruzada" a la izquierda y baja hasta "Dónde está la venta cruzada".',
+    )
+  })
+
+  test('a section in another subtab adds that subtab; once in the view, only the subtab; once there, only how far', () => {
+    expect(instruction(step('busquedas'), narrow('resumen', 'resumen'), VIEWS)).toBe(
+      'Toca "Mochi" arriba, luego "Búsquedas", y baja hasta "Qué buscan y no encuentran".',
+    )
+    expect(instruction(step('busquedas'), narrow('mochi', 'ofertas'), VIEWS)).toBe(
+      'Toca "Búsquedas" y baja hasta "Qué buscan y no encuentran".',
+    )
+    expect(instruction(step('busquedas'), wide('mochi', 'busquedas'), VIEWS)).toBe(
+      'Baja hasta "Qué buscan y no encuentran".',
+    )
+    expect(instruction(step('busquedas'), { ...narrow('mochi', 'busquedas'), above: true }, VIEWS)).toBe(
+      'Sube hasta "Qué buscan y no encuentran".',
+    )
+  })
+
+  test('the last one asks to switch the source; the first one has no instruction', () => {
+    expect(instruction(STEPS.at(-1), narrow('clientes', 'pro'), VIEWS)).toBe(
+      'Sube hasta arriba y, en "Usuarios y eventos", toca "Prototipo".',
+    )
+    expect(instruction(STEPS.at(-1), wide('clientes', 'pro'), VIEWS)).toBe(
+      'A la izquierda, en "Usuarios y eventos", toca "Prototipo".',
+    )
+    expect(instruction(STEPS[0], narrow('resumen', 'resumen'), VIEWS)).toBeNull()
   })
 })
 

@@ -146,7 +146,8 @@ describe('Ver cómo funciona', () => {
     expect(await planRow()).toEqual(['2', '1']) // con un evento de ejemplo
 
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Ver la guía del panel' })))
-    expect(screen.getByRole('dialog', { name: 'Lo que ve Rappi del MVP' })).toBeTruthy()
+    const guide = screen.getByRole('dialog', { name: 'Guía del panel' })
+    expect(within(guide).getByRole('heading', { name: 'Lo que ve Rappi del MVP' })).toBeTruthy()
     expect(screen.queryByRole('complementary', { name: 'Ver cómo funciona' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Ver cómo funciona' })).toBeNull()
     expect(await planRow()).toEqual(['1', '1']) // la guía no cambia los datos: vuelve a la foto

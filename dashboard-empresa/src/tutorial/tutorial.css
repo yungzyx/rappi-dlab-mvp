@@ -1,8 +1,8 @@
-/* ---------- La guía del panel (src/tutorial/): una tarjeta que no tapa la sección del paso ---------- */
+/* ---------- La guía del panel (src/tutorial/): una tarjeta que dice qué tocar y deja navegar ---------- */
 
-/* Bajo 1200 px, una hoja abajo a todo el ancho (12 px de margen), hasta 45 % del alto con su propio scroll: la sección,
-   que el paso lleva arriba, queda a la vista. Desde 1200 px, una tarjeta flotante en la esquina, como "Ver cómo
-   funciona". Los botones quedan siempre a la vista: lo que se desplaza es el texto. */
+/* Bajo 1200 px, una hoja abajo a todo el ancho (12 px de margen), hasta 45 % del alto con su propio scroll: arriba
+   quedan las vistas y la página, que se desplaza y se toca igual. Desde 1200 px, una tarjeta flotante en la esquina,
+   como "Ver cómo funciona". Los botones quedan siempre a la vista: lo que se desplaza es el texto. */
 .tutorial {
   position: fixed;
   z-index: 30;
@@ -15,6 +15,11 @@
   box-shadow: var(--glass-edge), var(--shadow-float);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
+}
+
+/* Recibe el foco al pasar de un paso a otro (para no dejarlo en "Llévame"); es un contenedor, no un control: sin anillo */
+.tutorial:focus {
+  outline: none;
 }
 
 @media (max-width: 1199px) {
@@ -99,10 +104,43 @@
   background: var(--brand);
 }
 
-.tutorial h2 {
+/* El título: en el primer paso y al final, un nombre; en los otros, la instrucción (qué tocar y hasta dónde bajar). */
+.tutorial-title {
   margin-bottom: var(--space-1);
   font-size: 1rem;
+  line-height: 1.35;
   letter-spacing: -0.01em;
+}
+
+/* Al llegar: un visto en verde y "¡Bien!" (o "Aquí está", con el atajo) */
+.tutorial-title--ok {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  color: var(--good-ink);
+}
+
+.tutorial-title--ok svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  padding: 3px;
+  border-radius: 999px;
+  color: var(--on-brand);
+  background: var(--good);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tutorial-title--ok svg {
+    animation: tutorial-check var(--duration-normal) var(--ease-out);
+  }
+}
+
+@keyframes tutorial-check {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
 }
 
 .tutorial-text {
@@ -114,6 +152,14 @@
   font-size: var(--text-base);
   line-height: 1.45;
   color: var(--ink-2);
+}
+
+/* En el celular, la explicación más chica: la tarjeta deja más página a la vista */
+@media (max-width: 1199px) {
+  .tutorial-text p {
+    font-size: var(--text-sm);
+    line-height: 1.4;
+  }
 }
 
 .tutorial-note {
@@ -151,13 +197,16 @@
   display: flex;
   flex: none;
   align-items: center;
-  justify-content: flex-end;
   gap: var(--space-2);
+}
+
+.tutorial-gap {
+  flex: 1;
 }
 
 /* Botones de 44 px: se tocan con el pulgar */
 .tutorial-actions .text-button,
-.tutorial-exit {
+.tutorial-link {
   height: 44px;
   font-size: var(--text-base);
 }
@@ -166,9 +215,9 @@
   padding: 0 18px;
 }
 
-.tutorial-exit {
-  margin-right: auto;
-  padding: 0 var(--space-2);
+/* Salir, Saltar y Explorar solo: enlaces discretos, a la izquierda */
+.tutorial-link {
+  padding: 0 var(--space-1);
   border-radius: 999px;
   font-weight: 500;
   color: var(--ink-2);
@@ -177,12 +226,12 @@
   text-underline-offset: 3px;
 }
 
-.tutorial-exit:hover {
+.tutorial-link:hover {
   color: var(--ink);
 }
 
-/* Mientras está abierta: lugar abajo para que la última sección también llegue arriba, y el foco del teclado no
-   queda bajo la tarjeta. */
+/* Mientras está abierta: lugar abajo para que cualquier sección, también la última, suba sobre la tarjeta, y el foco
+   del teclado no queda bajo ella. */
 .tutorial-open .app-main {
   padding-bottom: 45vh;
 }
@@ -199,7 +248,7 @@
   }
 }
 
-/* La sección del paso, marcada un momento (sin movimiento, se marca y se desmarca) */
+/* La sección a la que se llegó, marcada un momento (sin movimiento, se marca y se desmarca) */
 .tutorial-highlight {
   outline: 2px solid var(--brand);
   outline-offset: 6px;

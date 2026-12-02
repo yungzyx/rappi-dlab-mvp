@@ -102,7 +102,7 @@ export default function App() {
   const fallbacks = useFallbacks()
   const prototypeOffline = usePrototypeOffline()
   const [reloadKey, setReloadKey] = useState(0)
-  // Vuelve a correr el efecto que lleva a una sección aunque la vista y la subpestaña no cambien (la guía).
+  // Vuelve a correr el efecto que lleva a una sección aunque la vista y la subpestaña no cambien (el atajo de la guía).
   const [anchorKey, setAnchorKey] = useState(0)
   const main = useRef(null)
   const nav = useRef(null)
@@ -182,28 +182,29 @@ export default function App() {
   }, [view, section, reloadKey, anchorKey])
 
   /**
-   * La guía: abre el paso `next` y lleva a su sección como el enlace de una decisión, pero sin quitarle el foco a la
-   * tarjeta; el último cambia la fuente al prototipo. Nunca toca los datos: si "Ver cómo funciona" dejó eventos de
-   * ejemplo, se vuelve antes a la foto.
+   * La guía (src/tutorial/) instruye y la persona navega: el panel solo se mueve con su atajo ("Llévame"), que lleva a la
+   * sección del paso `index` como el enlace de una decisión, pero sin quitarle el foco a la tarjeta; el último cambia la
+   * fuente al prototipo y vuelve arriba, donde está el selector.
    */
-  const showGuideStep = (next) => {
+  const showGuideTarget = (index) => {
+    const step = GUIDE_STEPS[index]
+    if (!step.section) {
+      setUrlState((state) => ({ ...state, source: step.source ?? state.source }))
+      if (window.scrollY > 0) window.scrollTo({ top: 0 })
+      return
+    }
+    anchor.current = { id: step.section, focus: false }
+    setUrlState((state) => ({ ...state, view: step.view, section: tabOf(step.view, step.section) }))
+    setAnchorKey((key) => key + 1)
+  }
+
+  /** "Guía": la empieza de nuevo. Nunca toca los datos: si "Ver cómo funciona" dejó eventos de ejemplo, vuelve a la foto. */
+  const openGuide = () => {
     if (guide === null && isDemoActive()) {
       setDemoResponses({})
       setReloadKey((key) => key + 1)
     }
-    setGuide(next)
-    const step = GUIDE_STEPS[next]
-    if (!step.section) {
-      if (window.scrollY > 0) window.scrollTo({ top: 0 }) // el primero: arriba, donde se elige la fuente
-      return
-    }
-    anchor.current = { id: step.section, focus: false }
-    setUrlState((state) => ({
-      view: step.view,
-      source: step.source ?? state.source,
-      section: tabOf(step.view, step.section),
-    }))
-    setAnchorKey((key) => key + 1)
+    setGuide(0)
   }
 
   const closeGuide = () => {
@@ -225,7 +226,7 @@ export default function App() {
   return (
     <div className="app">
       <div className="sidebar">
-        <Header onGuide={() => showGuideStep(0)} guideRef={guideButton} />
+        <Header onGuide={openGuide} guideRef={guideButton} />
         <div className="app-source">
           <SourceSwitch value={source} onChange={(next) => setUrlState((state) => ({ ...state, source: next }))} />
         </div>
@@ -279,7 +280,18 @@ export default function App() {
           </div>
         </footer>
       </div>
-      {guide !== null && <PanelTutorial step={guide} source={source} onStep={showGuideStep} onClose={closeGuide} />}
+      {guide !== null && (
+        <PanelTutorial
+          step={guide}
+          source={source}
+          view={view}
+          tab={section}
+          views={VIEWS}
+          onStep={setGuide}
+          onShow={showGuideTarget}
+          onClose={closeGuide}
+        />
+      )}
       {/* Ocupa el mismo rincón que la guía: mientras la guía está abierta, no se ve. */}
       {DemoTour && guide === null && (
         <Suspense fallback={null}>
