@@ -52,10 +52,7 @@
 {$DOMAIN} {
 	# Con el túnel, quien entra por http va a https (sin túnel lo hace Caddy solo): Cloudflare no redirige si "Always
 	# Use HTTPS" está apagado, y cloudflared dice el esquema del visitante en X-Forwarded-Proto.
-	@por_http {
-		header X-Forwarded-Proto http
-		expression `{env.TUNEL} == "1"`
-	}
+	@por_http expression `{env.TUNEL} == "1" && {header.X-Forwarded-Proto} == "http"`
 	redir @por_http https://{host}{uri} 308
 
 	encode zstd gzip
