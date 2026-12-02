@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import BackButton from '../../components/BackButton'
 import Sheet from '../../components/Sheet'
 import { sendOrder } from '../../api/client'
 import { basketsOf, buildOrders, cartEventFields, orderVertical, trackOrder } from '../../api/orders'
 import { userId } from '../../api/user'
 import { useToast } from '../../components/Toast'
+import { useFloatingInset } from '../../components/floatingInset'
 import { useAddToCart } from '../../hooks/useAddToCart'
 import { ChevronRight } from '../../components/Icons'
 import { CardIcon, PinIcon } from '../../components/LineIcons'
@@ -20,7 +21,7 @@ import CheckoutSuggestion from './CheckoutSuggestion'
 import { useOrders } from '../../state/OrdersContext'
 import { useDemo } from '../../state/DemoContext'
 import { forgetAdded } from '../../state/liveMemory'
-import { fillLabel, fillMinimum } from './minimum'
+import { fillLabel, fillMinimum, fillPreview } from './minimum'
 import { DEFAULT_TIP, TIPS, checkoutTotals, deliveryType, orderShares, pricedBasket } from './pricing'
 import { ageConfirmed, confirmAge, hasAgeRestricted, needsPrescription } from './restrictions'
 import { anyClosed, slotsFor } from './schedule'
@@ -32,6 +33,9 @@ import { useRovingGroup } from '../../hooks/useRovingGroup'
 import './checkout.css'
 
 const MODES = ['Envío', 'Retiro']
+// Después de "Completar el mínimo" o "Quitar {tienda}", el botón de la tienda siguiente (o "Hacer pedido") queda bajo el
+// dedo: un doble toque no lo activa.
+export const FIX_LOCK_MS = 600
 
 // El producto como se guarda en el pedido: sin de dónde salió esta vez (su lugar y si fue una sugerencia), que en
 // "Pídelo de nuevo" es otro.
@@ -60,7 +64,16 @@ export default function CheckoutScreen({ back, push }) {
   const [placing, setPlacing] = useState(false) // la ventana de "Deshacer pedido"
   const [type, setType] = useState('basica') // el tipo de entrega (pricing.js: DELIVERY_TYPES, de ejemplo)
   const [when, setWhen] = useState('now') // 'now' o el inicio de la franja programada (ms)
-  const [fixed, setFixed] = useState(null) // lo que hizo "Completar el mínimo" o "Quitar {tienda} del pedido"
+  // Lo que hizo "Completar el mínimo" o "Quitar {tienda} del pedido": `{ text, before, after }`, con el carro de antes y
+  // el que dejó. Se ve mientras el carro sea ese: otro cambio (un "−", por ejemplo) lo borra.
+  const [fixed, setFixed] = useState(null)
+  if (fixed && fixed.after === undefined && cart.items !== fixed.before) setFixed({ ...fixed, after: cart.items })
+  const fixedText = fixed && (fixed.after ?? fixed.before) === cart.items ? fixed.text : null
+  const fixLock = useRef(null) // el temporizador que ignora los toques justo después de una salida
+  useEffect(() => () => clearTimeout(fixLock.current), [])
+  const refocus = useRef(false)
+  const footer = useRef(null)
+  useFloatingInset(() => footer.current) // el relleno de abajo sigue la altura del pie (checkout.css)
   const pickup = mode === 'Retiro'
 
   const baskets = basketsOf(cart.items)
@@ -93,7 +106,15 @@ export default function CheckoutScreen({ back, push }) {
   // La primera tienda bajo su mínimo y cómo llegar con lo que ya lleva (null si con los topes no alcanza). Resuelta
   // esa, el pie muestra la siguiente: el pago nunca queda sin salida.
   const short = totals.short[0] ?? null
-  const fill = short ? fillMinimum(short, short.missing) : null
+  const fill = useFill(cart.items, short?.key ?? null, short?.missing ?? 0)
+
+  // Resuelta una tienda, su botón desaparece: el foco pasa al de la siguiente o a "Hacer pedido", sin mover la vista.
+  useEffect(() => {
+    if (!refocus.current) return
+    refocus.current = false
+    const next = footer.current?.querySelector('.checkout-fix button, .checkout-place:not(:disabled)')
+    next?.focus({ preventScroll: true })
+  })
 
   // Abrir el checkout es iniciar el pago (quien vuelve atrás sin pagar es el abandono de esa etapa). Uno por carro
   // y vertical, porque el embudo del panel se mide por sesión y vertical; el ref evita contarlo dos veces en StrictMode.
@@ -180,7 +201,7 @@ export default function CheckoutScreen({ back, push }) {
 
   // "Hacer pedido": con un producto +18 pregunta la edad una vez por sesión; después abre la ventana de deshacer.
   const placeOrder = () => {
-    if (blocked) return
+    if (blocked || fixLock.current) return
     if (hasAgeRestricted(cart.items) && !ageConfirmed()) {
       setAsking('ask')
       return
@@ -202,15 +223,23 @@ export default function CheckoutScreen({ back, push }) {
   }
 
   // "Completar el mínimo": suma unidades de lo que ya lleva esa tienda, una a una como el "+" (mismos eventos).
-  const completeMinimum = () => {
-    for (const { product, units } of fill.adds) for (let n = 0; n < units; n++) add(product)
-    setFixed(fillLabel(fill))
+  const fixWith = (action, text) => () => {
+    if (fixLock.current) return
+    fixLock.current = setTimeout(() => (fixLock.current = null), FIX_LOCK_MS)
+    action()
+    setFixed({ text, before: cart.items })
+    refocus.current = true
   }
-
-  const removeStore = () => {
-    removeLines(short.lines)
-    setFixed(`Quitamos ${short.store || 'la tienda'} del pedido`)
-  }
+  const completeMinimum = fixWith(
+    () => {
+      for (const { product, units } of fill.adds) for (let n = 0; n < units; n++) add(product)
+    },
+    fill && fillLabel(fill),
+  )
+  const removeStore = fixWith(
+    () => short && removeLines(short.lines),
+    `Quitamos ${short?.store || 'la tienda'} del pedido`,
+  )
 
   if (cart.count === 0) {
     return (
@@ -226,7 +255,7 @@ export default function CheckoutScreen({ back, push }) {
 
   return (
     <>
-      <div className={`screen checkout${short ? ' is-short' : fixed ? ' is-fixed' : ''}`}>
+      <div className="screen checkout">
         <CheckoutHeader back={back} />
 
         <div className="checkout-modes" role="radiogroup" aria-label="Cómo lo recibes" onKeyDown={modes.onKeyDown}>
@@ -370,10 +399,10 @@ export default function CheckoutScreen({ back, push }) {
       </div>
 
       {/* Fuera del contenedor con scroll para que quede fijo abajo */}
-      <div className="checkout-footer">
-        {fixed && (
+      <div ref={footer} className="checkout-footer">
+        {fixedText && (
           <p className="checkout-fixed" role="status">
-            {fixed}
+            {fixedText}
           </p>
         )}
         {short ? (
@@ -383,6 +412,7 @@ export default function CheckoutScreen({ back, push }) {
               {fill && (
                 <button type="button" className="checkout-fix-primary tap" onClick={completeMinimum}>
                   Completar el mínimo
+                  <small>{fillPreview(fill)}</small>
                 </button>
               )}
               {/* Con una sola tienda, quitarla deja el carro vacío: no hay nada que pagar */}
@@ -489,6 +519,14 @@ function UndoSheet({ open, orders, scheduled, onDone, onUndo }) {
       </div>
     </Sheet>
   )
+}
+
+/** "Completar el mínimo" de la canasta `key` (fillMinimum), calculado de nuevo solo si cambia el carro o lo que falta. */
+function useFill(items, key, missing) {
+  return useMemo(() => {
+    const basket = key && basketsOf(items).find((b) => b.key === key)
+    return basket ? fillMinimum(basket, missing) : null
+  }, [items, key, missing])
 }
 
 /** Los minutos que faltan para `deadline` (los créditos del banner), al minuto. */

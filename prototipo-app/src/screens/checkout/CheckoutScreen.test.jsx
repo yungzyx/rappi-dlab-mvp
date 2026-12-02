@@ -13,7 +13,7 @@ import { OrdersProvider } from '../../state/OrdersContext'
 import { ProfileProvider } from '../../state/ProfileContext'
 import { setPro } from '../../state/pro'
 import { addCredits, readWallet } from '../../state/credits'
-import CheckoutScreen from './CheckoutScreen'
+import CheckoutScreen, { FIX_LOCK_MS } from './CheckoutScreen'
 import { forgetAge } from './restrictions'
 
 const api = vi.hoisted(() => ({ health: vi.fn(), sendOrder: vi.fn() }))
@@ -100,6 +100,18 @@ async function pay() {
   const yes = screen.queryByText('Sí, soy mayor de edad')
   if (yes) fireEvent.click(yes)
 }
+
+/** Toca una salida del mínimo y deja pasar el bloqueo contra el doble toque (FIX_LOCK_MS). */
+function tapFix(button) {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  try {
+    fireEvent.click(button)
+    act(() => vi.advanceTimersByTime(FIX_LOCK_MS))
+  } finally {
+    vi.useRealTimers()
+  }
+}
+const completeButton = () => screen.getByRole('button', { name: /^Completar el mínimo/ })
 
 const checkoutStarts = () =>
   events.track.mock.calls.filter(([type]) => type === 'checkout_start').map(([, fields]) => fields)
@@ -346,8 +358,9 @@ describe('compra mínima y envío por tienda', () => {
     terms.byStore[OIL.storeId] = { deliveryFee: null, minOrder: 8490, servicePct: null }
     renderCheckout()
     await act(tick)
-    fireEvent.click(screen.getByRole('button', { name: 'Completar el mínimo' }))
-    // Faltaban $5.300 y el aceite vale $3.190: dos unidades más.
+    // Faltaban $5.300 y el aceite vale $3.190: dos unidades más, y el botón lo dice antes de tocarlo.
+    expect(completeButton().textContent).toMatch(/Sumar 2 .* \(\+\$6\.380\)$/)
+    tapFix(completeButton())
     expect(screen.getByText(`Sumamos 2 ${OIL.name} (+$6.380)`)).toBeTruthy()
     const adds = events.track.mock.calls.filter(([type]) => type === 'cart_add').map(([, fields]) => fields)
     expect(adds.slice(-2).map((fields) => fields.entity_id)).toEqual([OIL.entityId, OIL.entityId])
@@ -363,7 +376,7 @@ describe('compra mínima y envío por tienda', () => {
     terms.byStore[OIL.storeId] = { deliveryFee: null, minOrder: 8490, servicePct: null }
     renderCheckout()
     await act(tick)
-    fireEvent.click(screen.getByRole('button', { name: `Quitar ${OIL.store} del pedido` }))
+    tapFix(screen.getByRole('button', { name: `Quitar ${OIL.store} del pedido` }))
     expect(screen.getByText(`Quitamos ${OIL.store} del pedido`)).toBeTruthy()
     expect(screen.queryByText(OIL.name)).toBeNull()
     const removes = events.track.mock.calls.filter(([type]) => type === 'cart_remove')
@@ -374,11 +387,53 @@ describe('compra mínima y envío por tienda', () => {
     expect(api.sendOrder.mock.calls[0][0].vertical).toBe('licores')
   })
 
+  test('un doble toque no encadena la salida de la tienda siguiente, y el foco pasa a ella', async () => {
+    terms.byStore = {
+      [BEER.storeId]: { deliveryFee: null, minOrder: 3000, servicePct: null },
+      [OIL.storeId]: { deliveryFee: null, minOrder: 8490, servicePct: null },
+    }
+    renderCheckout()
+    await act(tick)
+    expect(screen.getByText(`Te faltan $1.810 para hacer el pedido en ${BEER.store}`)).toBeTruthy()
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      fireEvent.click(completeButton())
+      // El segundo toque cae en las salidas de la tienda siguiente: no hacen nada.
+      expect(screen.getByText(`Te faltan $5.300 para hacer el pedido en ${OIL.store}`)).toBeTruthy()
+      expect(document.activeElement).toBe(completeButton())
+      fireEvent.click(completeButton())
+      fireEvent.click(screen.getByRole('button', { name: `Quitar ${OIL.store} del pedido` }))
+      const adds = () => events.track.mock.calls.filter(([type]) => type === 'cart_add').map(([, f]) => f.entity_id)
+      expect(adds().slice(-2)).toEqual([BEER.entityId, BEER.entityId])
+      expect(screen.getAllByText(OIL.name).length).toBeGreaterThan(0)
+      expect(screen.getByText(`Te faltan $5.300 para hacer el pedido en ${OIL.store}`)).toBeTruthy()
+      // Pasado el bloqueo, sí.
+      act(() => vi.advanceTimersByTime(FIX_LOCK_MS))
+      fireEvent.click(completeButton())
+      expect(adds().slice(-2)).toEqual([OIL.entityId, OIL.entityId])
+      expect(placeButton().disabled).toBe(false)
+      expect(document.activeElement).toBe(placeButton())
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  test('el aviso de lo que se sumó se borra si el carro cambia', async () => {
+    terms.byStore[OIL.storeId] = { deliveryFee: null, minOrder: 8490, servicePct: null }
+    renderCheckout([OIL])
+    await act(tick)
+    tapFix(completeButton())
+    expect(screen.getByText(`Sumamos 2 ${OIL.name} (+$6.380)`)).toBeTruthy()
+    fireEvent.click(screen.getAllByLabelText(`Quitar uno de ${OIL.name}`)[0])
+    expect(screen.queryByText(/^Sumamos/)).toBeNull()
+    expect(screen.getByText(/Te faltan \$2\.110 para hacer el pedido en/)).toBeTruthy()
+  })
+
   test('con una sola tienda bajo su mínimo no se ofrece quitarla (el carro quedaría vacío)', async () => {
     terms.byStore[OIL.storeId] = { deliveryFee: null, minOrder: 8490, servicePct: null }
     renderCheckout([OIL])
     await act(tick)
-    expect(screen.getByRole('button', { name: 'Completar el mínimo' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /^Completar el mínimo/ })).toBeTruthy()
     expect(screen.queryByRole('button', { name: /^Quitar .* del pedido$/ })).toBeNull()
   })
 
