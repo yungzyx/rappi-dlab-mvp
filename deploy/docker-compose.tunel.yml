@@ -1,0 +1,16 @@
+# El stack detrás de Cloudflare Tunnel: se suma a docker-compose.yml cuando el servidor no abre los puertos 80 y 443 y
+# las visitas entran por `cloudflared` (deploy/systemd/rappi-tunel.service.ejemplo). Uso, siempre con los dos archivos:
+#   docker compose --env-file /etc/rappi/rappi.env -f deploy/docker-compose.yml -f deploy/docker-compose.tunel.yml up -d --wait
+# Detalle en docs/despliegue.md ("Detrás de Cloudflare Tunnel").
+services:
+  web:
+    environment:
+      # El TLS lo pone Cloudflare: Caddy atiende http con cualquier nombre (llega el del túnel). DOMAIN sigue siendo el
+      # dominio público en el archivo de entorno (la API lo usa para CORS); aquí solo cambia la dirección de Caddy.
+      DOMAIN: "http://:80"
+      # Enciende lo propio del túnel en el Caddyfile: la IP real desde Cf-Connecting-Ip y el paso de http a https.
+      TUNEL: "1"
+    # Solo cloudflared, en este mismo equipo, llega a Caddy. Publicar este puerto a internet dejaría falsificar la IP
+    # (Cf-Connecting-Ip) y saltarse los cupos por IP.
+    ports: !override
+      - "127.0.0.1:8080:80"

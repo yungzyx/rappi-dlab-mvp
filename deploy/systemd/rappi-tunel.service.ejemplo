@@ -1,0 +1,16 @@
+# Cloudflare Tunnel hacia el Caddy del stack (deploy/docker-compose.tunel.yml lo publica en 127.0.0.1:8080).
+# Reemplazar TUNEL_ID por el id del túnel y dejar su credencial (el .json de `cloudflared tunnel create`) en
+# /etc/rappi/tunel-credenciales.json, con permisos 600. Un túnel, un solo equipo: si dos equipos lo corren a la vez,
+# Cloudflare reparte las visitas entre los dos (y entre sus dos bases).
+[Unit]
+Description=Cloudflare Tunnel hacia el Caddy del stack de Rappi (127.0.0.1:8080)
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/bin/cloudflared tunnel --no-autoupdate --metrics 127.0.0.1:20241 --credentials-file /etc/rappi/tunel-credenciales.json run --url http://127.0.0.1:8080 TUNEL_ID
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

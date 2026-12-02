@@ -1,6 +1,8 @@
 # Caddy del stack: TLS automático para DOMAIN (con DOMAIN=localhost usa su CA interna, para probar), la puerta de
 # acceso sobre TODO el sitio (app, /api/* y /panel/*), la API en /api y los archivos construidos de la app y el panel.
 # Las variables vienen del archivo de entorno (deploy/.env.example), por docker-compose.yml.
+# Detrás de Cloudflare Tunnel (docker-compose.tunel.yml: TUNEL=1 y DOMAIN=http://:80) no hay TLS aquí: lo pone
+# Cloudflare, y solo cloudflared llega a este Caddy (el puerto se publica en 127.0.0.1).
 
 # Caddy corre sin root: no intenta instalar su CA interna (la de DOMAIN=localhost) en el sistema del contenedor.
 {
@@ -39,13 +41,20 @@
 		file_server
 	}
 	handle {
-		header Cache-Control "no-cache"
+		# no-transform: detrás de Cloudflare, que no le inyecte al HTML su script de Web Analytics (la CSP lo bloquea
+		# igual y deja un error en la consola de cada página).
+		header Cache-Control "no-cache, no-transform"
 		try_files {path} /index.html
 		file_server
 	}
 }
 
 {$DOMAIN} {
+	# Con el túnel, quien entra por http va a https (sin túnel lo hace Caddy solo): Cloudflare no redirige si "Always
+	# Use HTTPS" está apagado, y cloudflared dice el esquema del visitante en X-Forwarded-Proto.
+	@por_http expression `{env.TUNEL} == "1" && {header.X-Forwarded-Proto} == "http"`
+	redir @por_http https://{host}{uri} 308
+
 	encode zstd gzip
 
 	# Puerta de acceso: usuario y hash de `caddy hash-password` (BASIC_AUTH_HASH entre comillas simples en el archivo
@@ -95,7 +104,8 @@
 
 	# La API, sin el prefijo /api. Sin `trusted_proxies` (no se configura), Caddy no confía en un X-Forwarded-For que
 	# mande el cliente: lo reemplaza por la IP real de la conexión. Es la que uvicorn (--proxy-headers) usa para los
-	# cupos por IP y las personas nuevas por día.
+	# cupos por IP y las personas nuevas por día. Con el túnel la conexión viene de cloudflared: la IP real es la de
+	# Cf-Connecting-Ip (Cloudflare la pisa si el cliente la manda), y vale porque nadie más llega a este puerto.
 	handle_path /api/* {
 		# Sin puerta (PUERTA_ABIERTA=1) nadie escribe en el panel: "Juzgar la búsqueda" guarda los juicios humanos.
 		@panel_escribe {
@@ -104,6 +114,10 @@
 			expression `{env.PUERTA_ABIERTA} == "1" && {env.PANEL_AUTH_HASH} == ""`
 		}
 		respond @panel_escribe 403
+		@tunel expression `{env.TUNEL} == "1"`
+		reverse_proxy @tunel api:8000 {
+			header_up X-Forwarded-For {http.request.header.Cf-Connecting-Ip}
+		}
 		reverse_proxy api:8000
 	}
 

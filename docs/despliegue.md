@@ -70,6 +70,7 @@ Todas van en `/etc/rappi/rappi.env`, salvo las que fija `docker-compose.yml` o l
 | `BASIC_AUTH_HASH` | web | obligatoria | `'$2a$14$…'` | sí (hash) |
 | `PANEL_AUTH_USER` | web | opcional (vacía: el panel queda detrás de la misma puerta) | `panel` | no |
 | `PANEL_AUTH_HASH` | web | opcional | `'$2a$14$…'` | sí (hash) |
+| `PUERTA_ABIERTA` | web (`1` = sin puerta: el sitio queda público, y sin la credencial del panel nadie escribe en él). Solo con la autorización de [§9](#9-riesgos) | vacía: con puerta | `1` | no |
 | `VITE_DEMO` | web (al construir) | vacía | `1` | no |
 | `WITH_PANEL` | web (al construir) | `0` | `1` | no |
 
@@ -111,7 +112,7 @@ Todas van en `/etc/rappi/rappi.env`, salvo las que fija `docker-compose.yml` o l
 | `API_PREWARM` | api (precarga en segundo plano de los índices de la búsqueda al arrancar y mantención de la caché del catálogo cada minuto; `0` = sin ninguna de las dos) | `1` | — | no |
 | `API_ALLOW_LAN` | api | se ignora en producción | — | no |
 | `LOG_LEVEL` | api | `INFO` | `DEBUG` | no |
-| `ANTHROPIC_API_KEY` | api | vacía: plantillas | `sk-…` | sí |
+| `ANTHROPIC_API_KEY` | api (el SDK de Claude va en la imagen: `/health` dice `juez: llm` cuando lo usa) | vacía: plantillas y el juez solo con reglas | `sk-…` | sí |
 | `AGENT_LLM_MODEL` | api | `claude-sonnet-5` | — | no |
 | `LLM_DAILY_CALL_CAP` | api (por proceso; `0` = nunca Claude) | `300` | `300` | no |
 | `AGENT_NAME` | api | `Mochi` | — | no |
@@ -282,6 +283,24 @@ systemctl list-timers 'rappi-*'
 - **`/api/health` da 503:** el cuerpo dice el motivo (`base`, `saturada`, `sin_documentos`, `migraciones_pendientes`, `busqueda_semantica`). `migraciones_pendientes`: correr `$COMPOSE run --rm migrate`. `sin_documentos`: la restauración no trajo el catálogo.
 - **Registros:** `$COMPOSE logs migrate`, `$COMPOSE logs api`.
 
+### 3.11 Variante: detrás de Cloudflare Tunnel
+
+Para un servidor que no abre los puertos 80 y 443, o un dominio que ya entra por un túnel de Cloudflare (así sale dlab-mvp.com desde el 02-12-2026). Se suma [`deploy/docker-compose.tunel.yml`](../deploy/docker-compose.tunel.yml) en **todos** los comandos de esta guía:
+
+```bash
+export COMPOSE="docker compose --env-file /etc/rappi/rappi.env -f deploy/docker-compose.yml -f deploy/docker-compose.tunel.yml"
+```
+
+Qué cambia:
+
+- **Caddy atiende http en `127.0.0.1:8080`** y no pide certificados: el TLS lo pone Cloudflare. `DOMAIN` sigue siendo el dominio público en el archivo de entorno.
+- **`cloudflared` corre en el servidor**, fuera del stack: instalarlo, dejar la credencial del túnel en `/etc/rappi/tunel-credenciales.json` (permisos 600) y copiar [`deploy/systemd/rappi-tunel.service.ejemplo`](../deploy/systemd/rappi-tunel.service.ejemplo) a `/etc/systemd/system/rappi-tunel.service` con el id del túnel. `systemctl enable --now rappi-tunel`; `curl -fsS http://127.0.0.1:20241/ready` dice si conectó.
+- **La IP del visitante** es la de `Cf-Connecting-Ip` ([§7](#la-ip-del-cliente)). Por eso el puerto 8080 nunca se publica a internet: el cortafuegos deja entrar solo SSH.
+- **Quien entra por `http://` va a `https://`** (Caddy lo redirige con el `X-Forwarded-Proto` de cloudflared; Cloudflare no lo hace si "Always Use HTTPS" está apagado), y el HTML lleva `no-transform` para que Cloudflare no le inyecte su script de Web Analytics.
+- **Un túnel, un solo equipo.** Si dos equipos corren el mismo túnel, Cloudflare reparte las visitas entre los dos, cada uno con su base. Al mudar el sitio desde la demo en un Mac ([deploy/macos/](../deploy/macos/README.md)), el túnel y el vigilante del Mac se apagan con `launchctl bootout` **y** `launchctl disable`: sin lo segundo vuelven solos al reiniciar el Mac. Para saber quién responde, comparar `documentos` de `/api/health` con el de cada equipo.
+
+La prueba de humo es la misma ([§3.8](#38-prueba-de-humo)), contra el dominio público.
+
 ## 4. Actualizar
 
 ```bash
@@ -444,6 +463,8 @@ Caché: `/assets/*` (con huella en el nombre) `private, max-age=31536000, immuta
 
 uvicorn toma la IP de `X-Forwarded-For` (`--proxy-headers --forwarded-allow-ips='*'`). Es seguro solo porque Caddy **reemplaza** el `X-Forwarded-For` que mande el cliente por la IP real de la conexión (no se configura `trusted_proxies`) y porque el puerto de la API no se publica: nadie más que Caddy le habla. No publicar el puerto 8000 ni poner otro proxy delante sin revisar esto.
 
+Detrás de Cloudflare Tunnel ([§3.11](#311-variante-detrás-de-cloudflare-tunnel)) toda conexión llega desde cloudflared, así que Caddy pone en `X-Forwarded-For` la IP de `Cf-Connecting-Ip` (solo con `TUNEL=1`). Cloudflare pisa esa cabecera si el cliente la manda, y vale porque nadie más que cloudflared llega a Caddy: su puerto se publica solo en `127.0.0.1`.
+
 ### Roles de la base
 
 - **`rappi_api`** (la API): solo `CONNECT` en la base; lee todo (`public` y `capa`) y escribe únicamente los datos de las personas (sesión, eventos y lo que dejaron a la vista, sesiones de la app, variantes de los experimentos, pedidos, preferencias y permiso de "Pedir por mí", segmentos, y la afinidad y la recompra que recalcula tras un pedido o "Olvidar"), además de `segment_defs` (el recálculo de segmentos tras un pedido la vuelve a sembrar si cambiaron las reglas) y el contador agregado de las guardias de ofertas (`guard_blocks`, sin persona ni producto). La lista de tablas, con sus secuencias, vive una sola vez en [`grants.sql`](../deploy/db/grants.sql): es la fuente única, y un test de `deploy-migrate` falla si falta ahí alguna tabla de personas que la API escribe (`PERSON_TABLES` de `rappi_ia/delivery.py`). No es dueña de ninguna tabla ni puede crear objetos. Los permisos los aplica `migrate` en cada despliegue (idempotente).
@@ -456,7 +477,7 @@ Cada contenedor recibe solo las claves que usa (`docker-compose.yml` vacía las 
 
 | Servicio | Claves |
 |---|---|
-| `web` | sin `env_file`: solo `DOMAIN`, `BASIC_AUTH_USER`, `BASIC_AUTH_HASH` y, si se usan, `PANEL_AUTH_USER` y `PANEL_AUTH_HASH` |
+| `web` | sin `env_file`: solo `DOMAIN`, `BASIC_AUTH_USER`, `BASIC_AUTH_HASH` y, si se usan, `PANEL_AUTH_USER`, `PANEL_AUTH_HASH` y `PUERTA_ABIERTA` |
 | `api` | `API_SECRET`, `DATABASE_URL` (`rappi_api`) y `ANTHROPIC_API_KEY` si hay |
 | `migrate` | `DATABASE_URL` (`rappi_owner`) |
 | `jobs` | `DATABASE_URL` (`rappi_owner`), `API_SECRET`, restic y su almacenamiento y `TYPESAFE_API_KEY` si hay |
@@ -480,7 +501,7 @@ Ni IPs ni cuentas en la base: la cuenta de personas nuevas por IP vive solo en m
 
 ## 8. Tamaño y Postgres
 
-- **Postgres:** `shared_buffers=1GB` y `max_connections=50` (en `command` de `db`). Conexiones: `API_WORKERS × API_POOL_MAX` + 1 (`migrate`) + ~3 (un trabajo de `jobs`) + 3 (reservadas al superusuario) = 1 × 10 + 1 + 3 + 3 = 17. Con más workers, bajar `API_POOL_MAX` para quedar bajo 50 (3 × 10 = 30, total 37).
+- **Postgres:** `shared_buffers=1GB` y `max_connections=50` (en `command` de `db`), más `jit=off`, `random_page_cost=1.1` (SSD), `effective_cache_size=4GB` y `work_mem=16MB`: con los valores de fábrica de la imagen, una búsqueda caliente tardaba ~0,7 s en un servidor de 4 vCPU y 8 GB; con estos, 0,3 a 0,5 s (medido el 02-12-2026). Conexiones: `API_WORKERS × API_POOL_MAX` + 1 (`migrate`) + ~3 (un trabajo de `jobs`) + 3 (reservadas al superusuario) = 1 × 10 + 1 + 3 + 3 = 17. Con más workers, bajar `API_POOL_MAX` para quedar bajo 50 (3 × 10 = 30, total 37).
 - **`shm_size: 2g`** en `db`, para los índices HNSW al restaurar y en `embed`.
 - **1 worker:** cada worker carga el modelo (la API con él usa ~0,9 GB de RAM, medido con `docker stats` tras unas búsquedas) y la inferencia ya va en serie. Con 8 GB, 1 worker; 2 solo con 16 GB, y entonces los límites por IP son por worker ([§7](#identidad-firmada)).
 - **Modelo:** `intfloat/multilingual-e5-base` en la revisión `d128750597153bb5987e10b1c3493a34e5a4502a`, horneado en la imagen (`BAKE_MODEL=1`, en `/opt/hf`) y cargado sin red (`HF_HUB_OFFLINE=1`).
