@@ -27,6 +27,9 @@ function persist(mode) {
   }
 }
 
+/** Deja guardado el prototipo final: lo llama la guía (`/tutorial`) antes de montar la app. */
+export const resetDemoMode = () => persist('final')
+
 export const nextMode = (mode) => MODES[(MODES.indexOf(mode) + 1) % MODES.length]
 
 const DemoContext = createContext(null)

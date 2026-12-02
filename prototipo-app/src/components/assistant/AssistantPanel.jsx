@@ -98,6 +98,11 @@ function conversationTrail(messages, index) {
   return trail
 }
 
+// Abre para escribir: sin nada que mostrar ni texto ya escrito. Con texto (una categoría de una vertical, volver desde
+// un producto) el foco no va al campo: al soltarlo se registraría una búsqueda que la persona no escribió.
+const opensToType = (session) =>
+  !session?.suggest && !session?.query && !session?.offer && !session?.product && !session?.search
+
 /**
  * Buscador con el agente: el buscador de siempre (la única entrada de texto), con lo que el agente sabe de la persona en
  * bloques que se tocan y una invitación a descubrir otras verticales. Mochi responde con tarjetas, no con un chat: se
@@ -220,11 +225,13 @@ export default function AssistantPanel({ push, vertical, depth = 1 }) {
 
   // En orden: la pregunta N+1 sale cuando la respuesta N ya está en pantalla, así sus shown_topics incluyen
   // lo que N sugirió.
+  // Lo escrito cumple el paso de la guía "Pídele algo a Mochi" cuando Mochi contestó (no si la API falló: 429, 503).
   const send = (text, askVertical, { typed = false } = {}) => {
     const clean = text.trim()
     if (!clean || forgetting) return
     addMessage({ from: 'user', text: clean, typed })
-    ask((signal) => answers.answer(clean, askVertical, signal))
+    const answered = typed ? () => completeStep('search') : undefined
+    ask((signal) => answers.answer(clean, askVertical, signal, answered))
   }
 
   // Mientras askTyped suelta el campo: ese blur no termina una búsqueda (el onBlur todavía ve el texto).
@@ -235,8 +242,7 @@ export default function AssistantPanel({ push, vertical, depth = 1 }) {
     const text = search.query.trim()
     if (!text || forgetting) return
     search.setQuery('')
-    send(text, undefined, { typed: true })
-    completeStep('search') // la guía: pedirle algo a Mochi (no es una búsqueda, pero es el paso)
+    send(text, undefined, { typed: true }) // la guía: pedirle algo a Mochi (no es una búsqueda, pero es el paso)
     bodyRef.current?.scrollTo({ top: 0 })
     askingTyped.current = true
     inputRef.current?.blur() // en el celular el teclado tapaba la respuesta
@@ -465,6 +471,9 @@ export default function AssistantPanel({ push, vertical, depth = 1 }) {
           <SparkleIcon size={20} />
           <input
             ref={inputRef}
+            // Al abrir para escribir, el foco va al campo (no a "Volver"); si abre a mostrar algo (una sugerencia, lo
+            // que se le pidió, una oferta, un producto o una búsqueda ya escrita), el teclado taparía la respuesta.
+            data-autofocus={opensToType(assistant.session) ? '' : undefined}
             type="search"
             aria-label="Buscar en Rappi"
             placeholder={`Busca o pídele algo a ${AGENT_NAME}`}

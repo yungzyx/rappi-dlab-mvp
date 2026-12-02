@@ -36,6 +36,22 @@ describe('entrar por /tutorial', () => {
     expect(saved()).toMatchObject({ phase: 'intro', done: [], skipped: [] })
   })
 
+  test('deja la app en el prototipo final: un "Modo demo" en "Rappi hoy" escondería la guía', () => {
+    localStorage.setItem('rappi-proto-demo-mode', 'actual')
+    const { location, history } = at('/tutorial')
+    expect(startGuideFromUrl(location, history)).toBe(true)
+    expect(localStorage.getItem('rappi-proto-demo-mode')).toBe('final')
+    localStorage.clear()
+  })
+
+  test('otra dirección no cambia el modo', () => {
+    localStorage.setItem('rappi-proto-demo-mode', 'actual')
+    const { location, history } = at('/', '#/home')
+    expect(startGuideFromUrl(location, history)).toBe(false)
+    expect(localStorage.getItem('rappi-proto-demo-mode')).toBe('actual')
+    localStorage.clear()
+  })
+
   test('con barra final y con parámetros, también', () => {
     const { location, history } = at('/tutorial/', '', '?utm=qr')
     expect(startGuideFromUrl(location, history)).toBe(true)

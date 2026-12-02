@@ -47,8 +47,8 @@ const asForYou = (product) => ({ ...product, fromSuggestion: true, suggestionOri
 /**
  * Lo que Mochi responde, pedido a la API: una pregunta, la oferta de un momento, las ocasiones de un kit, "Algo para ti"
  * y el saludo. Cada función devuelve la respuesta a mostrar (para `ask` de `useAgentConversation`); si la API no
- * contesta, "Sin conexión" con "Reintentar" (`offline`), y si se canceló, lo que llegue no cuenta (ni para la
- * conversación ni como sugerencia mostrada). Guarda el estado de la conversación que devolvió la API: va como
+ * contesta, "Sin conexión" (o que hay mucha gente, con un 429 o un 503) con "Reintentar" (`offline`), y si se canceló,
+ * lo que llegue no cuenta (ni para la conversación ni como sugerencia mostrada). Guarda el estado de la conversación que devolvió la API: va como
  * `previous` en el próximo mensaje, hasta `forgetTurn`.
  */
 export function useAgentAnswers({ vertical, offline, checkAutoOrder, later }) {
@@ -94,9 +94,10 @@ export function useAgentAnswers({ vertical, offline, checkAutoOrder, later }) {
 
   /**
    * Respuesta de la API a lo que se le pide. El resumen del pedido y el último pedido los arma el panel con el carro y
-   * los pedidos de la demo (`orderSummary`, `lastOrder`).
+   * los pedidos de la demo (`orderSummary`, `lastOrder`). `onAnswered` corre cuando la API contestó (también tras
+   * "Reintentar"), no si falló o se canceló.
    */
-  const answer = async (text, askVertical, signal) => {
+  const answer = async (text, askVertical, signal, onAnswered) => {
     try {
       const response = await askAgent(
         {
@@ -107,6 +108,7 @@ export function useAgentAnswers({ vertical, offline, checkAutoOrder, later }) {
         { signal },
       )
       if (signal?.aborted) return { text: STOPPED }
+      onAnswered?.()
       // Lo que queda para el próximo mensaje: "más barato" o "sin carne" se leen sobre él. Una respuesta que no se
       // sigue (un saludo, un consejo médico) no lo borra.
       if (response.conversation) lastTurn.current = response.conversation
@@ -115,9 +117,9 @@ export function useAgentAnswers({ vertical, offline, checkAutoOrder, later }) {
       if (message.kind === 'resumen') return { ...message, text: SUMMARY_TEXT, orderSummary: true }
       if (message.kind === 'pedido') return { ...message, text: ORDER_TEXT, lastOrder: true }
       return message
-    } catch {
+    } catch (error) {
       if (signal?.aborted) return { text: STOPPED }
-      return offline((retrySignal) => answer(text, askVertical, retrySignal))
+      return offline((retrySignal) => answer(text, askVertical, retrySignal, onAnswered), error)
     }
   }
 
@@ -154,9 +156,9 @@ export function useAgentAnswers({ vertical, offline, checkAutoOrder, later }) {
         offerOrigin: `agent-${moment}`,
         ...shown,
       }
-    } catch {
+    } catch (error) {
       if (signal?.aborted) return { text: STOPPED }
-      return offline((retrySignal) => offered(moment, context, nothing, retrySignal))
+      return offline((retrySignal) => offered(moment, context, nothing, retrySignal), error)
     }
   }
 
@@ -181,9 +183,9 @@ export function useAgentAnswers({ vertical, offline, checkAutoOrder, later }) {
         offer: { moment: 'plan', context: { occasion: plan.id } },
       }))
       return { text: PICK_A_KIT, actions }
-    } catch {
+    } catch (error) {
       if (signal?.aborted) return { text: STOPPED }
-      return offline((retrySignal) => kitOptions(retrySignal))
+      return offline((retrySignal) => kitOptions(retrySignal), error)
     }
   }
 
@@ -197,9 +199,9 @@ export function useAgentAnswers({ vertical, offline, checkAutoOrder, later }) {
       if (!products.length) return { text: NOTHING_FOR_YOU }
       noteShown(events.track, products, { origin: 'agent-perfil', reason: ladder.reason, generation: profile.resets })
       return { text: ladder.text, products, offerReason: ladder.reason, offerOrigin: 'agent-perfil' }
-    } catch {
+    } catch (error) {
       if (signal?.aborted) return { text: STOPPED }
-      return offline((retrySignal) => forYou(found, retrySignal))
+      return offline((retrySignal) => forYou(found, retrySignal), error)
     }
   }
 

@@ -49,7 +49,7 @@ export default function ProductRow({
           </span>
         </span>
         <span className="product-row-media">
-          <Img src={product.img} />
+          <Img src={product.img} size={88} />
           {product.ageRestricted && (
             <span className="product-age" aria-label="Solo mayores de 18">
               +18

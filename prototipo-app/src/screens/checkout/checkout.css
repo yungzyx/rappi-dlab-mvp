@@ -1,6 +1,7 @@
 /* Pago del pedido: diseño propio con el estilo de la app (no aparece en las capturas). */
 .checkout {
-  padding: 0 var(--gutter) 130px;
+  /* El pie fijo crece con los avisos y las salidas del mínimo: su altura llega en --floating-bottom (floatingInset.js) */
+  padding: 0 var(--gutter) max(130px, var(--floating-bottom, 0px));
   background: var(--surface-soft);
 }
 
@@ -480,6 +481,55 @@
   font-size: 14px;
   font-weight: 600;
   color: var(--accent-ink);
+}
+
+/* Bajo el mínimo, el pie trae las salidas: "Completar el mínimo" (con lo que va a sumar) y "Quitar {tienda} del pedido" */
+.checkout-fix {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 8px;
+}
+
+.checkout-fix-primary {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 6px 16px;
+  border-radius: 24px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.checkout-fix-primary small {
+  font-size: 13px;
+  font-weight: 500;
+  opacity: 0.85;
+}
+
+.checkout-fix-secondary {
+  min-height: 40px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-2);
+  text-decoration: underline;
+}
+
+/* Lo que hizo la salida: "Sumamos 2 Pan amasado (+$2.000)" */
+.checkout-fixed {
+  margin-bottom: 8px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+  text-align: center;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--green-deep);
 }
 
 .checkout-place:disabled {

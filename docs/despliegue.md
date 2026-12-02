@@ -102,6 +102,7 @@ Todas van en `/etc/rappi/rappi.env`, salvo las que fija `docker-compose.yml` o l
 | `API_POOL_MIN` / `API_POOL_MAX` | api (conexiones por worker) | `2` / `10` | `2` / `10` | no |
 | `API_POOL_TIMEOUT_S` | api (espera por una conexión; luego 503) | `3` | `3` | no |
 | `API_MAX_CONCURRENT_ASK` / `_SEARCH` / `_OFFER` / `_ORDERS` / `_ANALYTICS` | api (cupos por ruta cara) | `4` / `8` / `4` / `4` / `2` | — | no |
+| `API_ANALYTICS_CACHE_S` | api (segundos que se guardan las cifras del panel, `/analytics/{name}` y `/analytics/catalog`, en cada proceso; con `source=prototype`, a lo más 10 s; vencida, se sirve mientras una petición la recalcula; `0` = sin caché) | `60` | — | no |
 | `API_CAP_WAIT_S` | api (fila de `/agent/ask`, `/agent/offer` y `/search` sin cupo; luego 503) | `1.5` | — | no |
 | `API_MAX_BODY_BYTES` | api (413 si se pasa) | `524288` | — | no |
 | `API_RATE_PER_MIN` / `API_RATE_WRITE_PER_MIN` | api (por IP; 429; `0` = sin tope) | `120` / `60` | — | no |
@@ -436,7 +437,7 @@ Caché: `/assets/*` (con huella en el nombre) `private, max-age=31536000, immuta
 - **Ids anteriores:** un navegador que ya tenía un id `proto-…` lo manda como `legacy_user_id` y, solo con `API_LEGACY_CLAIM=1`, lo recibe firmado. En producción viene apagado: sin la variable, ese navegador recibe un id nuevo. Encendido, cada id se reclama **una sola vez y el primero gana**: basta conocer el id, y quien lo vio en un registro antiguo podría reclamarlo antes que su dueño. Solo sirve con una base con personas `prototype` de antes del despliegue (por ejemplo, las de un dump completo de una instalación local; el respaldo de entrega no las trae): encenderlo para eso y apagarlo después.
 - **Personas borradas:** "Borrar mis datos", `rappi-ia olvidar` y la purga de 180 días guardan el SHA-256 del id en `forgotten_users` (nunca el id). Su token sigue firmado, pero ya no sirve: un evento atrasado o una pestaña vieja recibe 401 y la app pide una sesión nueva; el id no se vuelve a crear.
 - **Cambiar `API_SECRET`** invalida todos los tokens: cada persona recibe un id nuevo y su historial anterior queda huérfano hasta que la purga de 180 días lo borra.
-- **Personas nuevas por IP:** `POST /session` crea a lo más 20 personas nuevas por IP al día (429 después). En una demo con muchos teléfonos en el mismo wifi o detrás de un NAT, todos comparten la IP pública y el 21.º ve "Sin conexión": para un evento, subir `API_NEW_USERS_PER_IP_DAY` (o `0`, sin tope) y `$COMPOSE up -d api`. Lo mismo vale para `API_RATE_PER_MIN` y `API_RATE_WRITE_PER_MIN`.
+- **Personas nuevas por IP:** `POST /session` crea a lo más 20 personas nuevas por IP al día (429 después). En una demo con muchos teléfonos en el mismo wifi o detrás de un NAT, todos comparten la IP pública y desde el 21.º la app dice "Hay mucha gente probando la app" y reintenta sola cada 30 s, sin entrar: para un evento, subir `API_NEW_USERS_PER_IP_DAY` (o `0`, sin tope) y `$COMPOSE up -d api`. Lo mismo vale para `API_RATE_PER_MIN` y `API_RATE_WRITE_PER_MIN`.
 - Los contadores por IP viven en la memoria del proceso: se reinician al reiniciar la API y, con `API_WORKERS > 1`, cada worker lleva su cuenta (el tope efectivo se multiplica).
 
 ### La IP del cliente

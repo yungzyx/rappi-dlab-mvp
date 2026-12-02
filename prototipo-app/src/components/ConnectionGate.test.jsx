@@ -108,7 +108,7 @@ describe('ConnectionGate', () => {
 
   test('si no consigue sesión, no abre la app', async () => {
     localStorage.removeItem('rappi-proto-token')
-    stubApi({ '/health': fixture('health'), 'POST /session': 429 })
+    stubApi({ '/health': fixture('health'), 'POST /session': 500 })
     renderGate()
     // Primera visita: sin sesión no se sabe si tiene a Mochi, así que el aviso no lo nombra.
     expect(await screen.findByRole('heading', { name: 'Sin conexión' })).toBeTruthy()
@@ -216,6 +216,57 @@ describe('ConnectionGate', () => {
     expect(healthCalls(online)).toBe(1)
     expect(screen.getByText('La app')).toBeTruthy()
     expect(screen.queryByText('Sin conexión con Mochi')).toBeNull()
+  })
+
+  test('con la API llena (429 en /session) dice que hay mucha gente, sin "Sin conexión" ni Reintentar, y reintenta solo', async () => {
+    vi.useFakeTimers()
+    localStorage.removeItem('rappi-proto-token')
+    const busy = stubApi({ '/health': fixture('health'), 'POST /session': 429 })
+    renderGate()
+    await act(() => vi.advanceTimersByTimeAsync(0))
+    // Primera visita: todavía no se sabe si tiene a Mochi, así que nombra la app.
+    expect(screen.getByRole('heading', { name: 'Hay mucha gente probando la app' })).toBeTruthy()
+    expect(screen.getByText('Reintento solo en un momento…')).toBeTruthy()
+    expect(screen.queryByText(/Sin conexión/)).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull()
+    expect(healthCalls(busy)).toBe(1)
+
+    const online = stubApi({ '/health': fixture('health') })
+    await act(() => vi.advanceTimersByTimeAsync(2000))
+    expect(healthCalls(online)).toBe(1)
+    expect(screen.getByText('La app')).toBeTruthy()
+  })
+
+  test('con un 503 con Retry-After y Mochi conocido lo nombra, y espera lo que pide Retry-After (hasta 30 s)', async () => {
+    vi.useFakeTimers()
+    const busy = new Response('{}', { status: 503, headers: { 'Retry-After': '7' } })
+    const api = stubApi({ '/health': () => busy.clone() })
+    renderGate()
+    await act(() => vi.advanceTimersByTimeAsync(0))
+    expect(screen.getByRole('heading', { name: 'Hay mucha gente probando a Mochi' })).toBeTruthy()
+    expect(healthCalls(api)).toBe(1)
+    await act(() => vi.advanceTimersByTimeAsync(6999)) // no a los 2 s: la API pidió 7
+    expect(healthCalls(api)).toBe(1)
+    await act(() => vi.advanceTimersByTimeAsync(1))
+    expect(healthCalls(api)).toBe(2)
+
+    // Un Retry-After enorme (el tope diario de sesiones nuevas) no deja la pantalla quieta más de 30 s.
+    const long = new Response('{}', { status: 429, headers: { 'Retry-After': '3600' } })
+    const capped = stubApi({ '/health': () => long.clone() })
+    await act(() => vi.advanceTimersByTimeAsync(7000))
+    expect(healthCalls(capped)).toBe(1)
+    await act(() => vi.advanceTimersByTimeAsync(29_999))
+    expect(healthCalls(capped)).toBe(1)
+    await act(() => vi.advanceTimersByTimeAsync(1))
+    expect(healthCalls(capped)).toBe(2)
+  })
+
+  test('un 503 de una API que no está lista (Postgres caído, sin Retry-After) sigue siendo "Sin conexión"', async () => {
+    stubApi({ '/health': new Response(JSON.stringify({ ok: false, motivos: ['base'] }), { status: 503 }) })
+    renderGate()
+    expect(await screen.findByRole('heading', { name: 'Sin conexión con Mochi' })).toBeTruthy()
+    expect(screen.queryByText(/mucha gente/)).toBeNull()
+    expect(screen.getByRole('button', { name: 'Reintentar' })).toBeTruthy()
   })
 
   test('dentro de la app no sigue preguntando por la API', async () => {

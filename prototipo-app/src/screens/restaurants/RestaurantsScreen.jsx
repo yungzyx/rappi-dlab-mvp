@@ -148,7 +148,7 @@ export default function RestaurantsScreen({ back, push }) {
       <p className="rest-real-note">Menús y precios reales de Rappi Chile</p>
       {activeFilters.has('top') && <p className="rest-real-note">{TOP_RULE}</p>}
       {anyClosed && <p className="rest-real-note">Los cerrados van al final. {HOURS_SOURCE_NOTE.horario}</p>}
-      {list.error && <OfflineNotice onRetry={list.retry} />}
+      {list.error && <OfflineNotice onRetry={list.retry} error={list.error} />}
       {!list.data && !list.error && <div className="rest-skeleton" aria-hidden="true" />}
       {list.data?.length === 0 && (
         <p className="rest-empty">

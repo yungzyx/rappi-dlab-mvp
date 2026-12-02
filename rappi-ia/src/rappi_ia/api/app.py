@@ -55,6 +55,7 @@ from ..text import contract_articles
 from . import deps, identity, prewarm
 from .agent import AGENT_WITHHELD_HEADER, MOCHI_OFF, WITHHELD_HEADER, agent_enabled, mochi_off, offers_variant
 from .agent import router as agent_router
+from .analytics_cache import AnalyticsCache, CachedAnalytics
 from .autonomy import router as autonomy_router
 from .catalog import router as catalog_router
 from .deps import (
@@ -145,6 +146,17 @@ def is_same_origin(origin: str, host: str | None) -> bool:
 # IP del cliente, todos llegarían como 127.0.0.1.
 NO_LIMIT_HOSTS = () if config.API_PRODUCTION else ("127.0.0.1", "::1")
 
+# La caché del panel, la más interna: un acierto no espera el cupo ni pide conexión, pero pasa igual por el tope por IP,
+# CORS y el log. Mira `ANALYTICS` al llegar cada petición (está definido más abajo). En frío, espera a quien calcula lo
+# mismo que el panel espera su cupo. "at-risk" no se guarda: son ids seudónimos, como los de una audiencia, y tras
+# "Borrar mis datos" seguirían ahí.
+ANALYTICS_CACHE = AnalyticsCache(config.API_ANALYTICS_CACHE_S, wait_s=config.API_TIMEOUT_ANALYTICS_MS / 1000)
+NOT_CACHED = frozenset({"at-risk"})
+app.add_middleware(
+    CachedAnalytics,
+    cache=ANALYTICS_CACHE,
+    cacheable=lambda name: name == "catalog" or (name in ANALYTICS and name not in NOT_CACHED),
+)
 # Dentro de CORS (se agregan antes: el último queda por fuera), así un 413 o un 429 lleva sus cabeceras y la app lo lee.
 app.add_middleware(MaxBodySize, max_bytes=config.API_MAX_BODY_BYTES)
 app.add_middleware(
@@ -159,8 +171,9 @@ app.add_middleware(
     allow_origin_regex=CORS_ORIGIN_REGEX,
     allow_methods=["GET", "POST", "PUT", "DELETE"],  # PUT: "Mis preferencias" y "Pedir por mí"
     allow_headers=["content-type", identity.TOKEN_HEADER.lower()],
-    # La app las lee en otro puerto (en local; en producción es el mismo origen).
-    expose_headers=[WITHHELD_HEADER, AGENT_WITHHELD_HEADER],
+    # La app las lee en otro puerto (en local; en producción es el mismo origen). Con Retry-After, un 429 o un 503 de la
+    # API llena dice cuánto esperar antes de volver a preguntar.
+    expose_headers=[WITHHELD_HEADER, AGENT_WITHHELD_HEADER, "Retry-After"],
 )
 app.add_middleware(AccessLog)  # el más externo: también los 413 y 429 llevan su id y su línea
 
@@ -192,7 +205,8 @@ async def no_free_connection(request: Request, exc: PoolTimeout) -> JSONResponse
 
 @app.exception_handler(OperationalError)
 async def database_unavailable(request: Request, exc: OperationalError) -> JSONResponse:
-    """Postgres caído o sin respuesta: un 503 claro y rápido (la app muestra "Sin conexión"), no un 500."""
+    """Postgres caído o sin respuesta: un 503 claro y rápido, no un 500. Va sin Retry-After: la app muestra "Sin
+    conexión", no que la API está llena."""
     log.error("Base de datos no disponible: %s", exc)
     content = {"ok": False, "motivos": ["base"]} if _is_health(request) else {"detail": "Base de datos no disponible"}
     return JSONResponse(status_code=503, content=content)
@@ -225,7 +239,7 @@ MAX_EVENT_VALUE = 100_000_000  # un evento con valor (cart_add) es una línea de
 # Cupos por ruta cara (config.API_MAX_CONCURRENT_*): el de /agent/offer vive en agent.py. /agent/ask, /agent/offer y
 # /search hacen una fila corta (API_CAP_WAIT_S; una búsqueda caliente tarda 0,1-0,2 s, la fila se vacía rápido); los
 # pedidos rechazan al tiro; el panel pide ~16 métricas a la vez y hace fila hasta su tope (el mismo que su
-# statement_timeout).
+# statement_timeout); lo que responde la caché del panel no la hace.
 ASK_CAP = concurrency_cap("ask", config.API_MAX_CONCURRENT_ASK, wait_s=config.API_CAP_WAIT_S)
 SEARCH_CAP = concurrency_cap("search", config.API_MAX_CONCURRENT_SEARCH, wait_s=config.API_CAP_WAIT_S)
 ORDERS_CAP = concurrency_cap("orders", config.API_MAX_CONCURRENT_ORDERS)
@@ -425,7 +439,8 @@ def _count_documents(conn: Connection) -> int:
 def health(conn: Connection = Depends(get_conn), svc: Services = Depends(get_services)):
     """Readiness: 200 si la API puede atender (`ok`, documentos y capacidades), o 503 con `motivos`, códigos de lo que
     falta (`base`, `saturada`, `sin_documentos`, `migraciones_pendientes`, `busqueda_semantica`): nunca texto de una
-    excepción ni rutas. La app lo cuenta como "sin conexión"."""
+    excepción ni rutas. La app lo cuenta como "sin conexión", salvo `saturada` (con Retry-After), que es la API llena:
+    "Hay mucha gente probando…"."""
     documents = _count_documents(conn)
     reasons = []
     if pending_migrations(conn):

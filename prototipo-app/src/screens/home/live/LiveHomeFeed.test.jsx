@@ -1,5 +1,6 @@
 import { act, cleanup, fireEvent, render, renderHook, screen, within } from '@testing-library/react'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest'
+import { AGENT_NAME } from '../../../agent/name'
 import { fixture, stubApi } from '../../../test/api'
 import { today } from '../../../utils/today'
 import { kitAddedText } from './LiveBlocks'
@@ -405,20 +406,34 @@ describe('Home del prototipo final', () => {
       expect(screen.getAllByRole('radio').map((chip) => chip.lastChild.textContent)).toEqual(names.slice(0, 5))
     })
 
-    test('si el servidor no arma el kit (204) o no contesta, el chip no se queda marcado y Mochi no dice nada', async () => {
+    const toastText = (container) => container.querySelector('.toast').textContent
+    const BUSY = `${AGENT_NAME} está ocupado, toca de nuevo`
+
+    test('si el servidor no arma el kit (204), el chip no se queda marcado y Mochi no dice nada', async () => {
       stubAgent({ 'POST /agent/offer': 204 })
       const { container } = await renderHome()
       await advance(900 + 1000)
       fireEvent.click(screen.getByRole('radio', { name: 'Carrete' }))
-      await advance(3000)
+      await advance(1000)
       expect(screen.getByRole('radio', { name: 'Carrete' }).getAttribute('aria-checked')).toBe('false')
       expect(screen.queryByText(/^Tu kit en/)).toBeNull()
       expect(status(container)).toBe('')
+      expect(toastText(container)).toBe('')
+    })
 
-      stubAgent({ 'POST /agent/offer': 'offline' })
+    test.each([
+      ['un 429', 429, 300],
+      ['un 503', 503, 300],
+      ['sin red', 'offline', 300],
+      ['una respuesta que no llega', { slow: 60_000, body: 204 }, 5100], // el tope de /agent/offer: 5 s
+    ])('si el kit falla (%s), el chip no se queda marcado y un aviso pide tocar de nuevo', async (_, reply, wait) => {
+      stubAgent({ 'POST /agent/offer': reply })
+      const { container } = await renderHome()
+      await advance(900 + 1000)
       fireEvent.click(screen.getByRole('radio', { name: 'Asado' }))
-      await advance(3000)
+      await advance(wait)
       expect(screen.getByRole('radio', { name: 'Asado' }).getAttribute('aria-checked')).toBe('false')
+      expect(toastText(container)).toBe(BUSY)
       expect(status(container)).toBe('')
     })
 

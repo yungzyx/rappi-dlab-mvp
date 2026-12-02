@@ -93,7 +93,7 @@ function TurboOffers({ onOpenStore }) {
   return (
     <TabPage title="Ofertas" color="#3e7b4b" className="turbo-page">
       <p className="turbo-page-note">Productos con descuento en Turbo</p>
-      {offers.error && <OfflineNotice onRetry={offers.retry} />}
+      {offers.error && <OfflineNotice onRetry={offers.retry} error={offers.error} />}
       {offers.data?.length === 0 && <p className="turbo-page-note">Todavía no hay ofertas en Turbo.</p>}
       {offers.data?.length > 0 && (
         <ProductGrid
@@ -107,7 +107,7 @@ function TurboOffers({ onOpenStore }) {
 
 /** Si la tienda Turbo no llegó: "Sin conexión" con Reintentar, o que no hay tienda en el catálogo. */
 function ShopStatus({ shop }) {
-  if (shop.status === 'offline') return <OfflineNotice onRetry={shop.retry} />
+  if (shop.status === 'offline') return <OfflineNotice onRetry={shop.retry} error={shop.error} />
   if (shop.status === 'empty')
     return <p className="turbo-page-note">Todavía no hay productos de Turbo en el catálogo.</p>
   return null

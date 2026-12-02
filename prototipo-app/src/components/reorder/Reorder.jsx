@@ -89,7 +89,7 @@ export function ReorderButton({ order, surface, position = 0, className = '', on
                 const missing = plan.unavailable.some((line) => line.product === product)
                 return (
                   <li key={lineKey(product)} className={missing ? 'reorder-line is-missing' : 'reorder-line'}>
-                    <Img src={product.img} />
+                    <Img src={product.img} size={44} />
                     <span className="reorder-line-text">
                       <strong>
                         {qty} × {product.name}
@@ -219,7 +219,7 @@ export function ReorderHomeRow() {
       <HScroll className="home-cards home-cards--list">
         {done.map((order, position) => (
           <div key={order.id} className="reorder-home-card">
-            <Img src={order.items[0]?.img} />
+            <Img src={order.items[0]?.img} size={56} />
             <strong>{order.stores.join(', ') || 'Tu pedido'}</strong>
             <span>
               {units(order.items)} {units(order.items) === 1 ? 'producto' : 'productos'} ·{' '}

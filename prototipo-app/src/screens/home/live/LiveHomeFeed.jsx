@@ -57,6 +57,8 @@ const MOVE_ORIGIN = 'agent-reorden'
 const GLIDE_DELAY = 550
 
 const HOME_PLANS = 5 // la Home muestra solo los primeros planes del servidor (once, carrete, asado, panorama, regalo)
+// Elegir un plan cuando la API no contesta (con mucha gente, un 429 o un 503; o una respuesta que no llega).
+const PLAN_FAILED = `${AGENT_NAME} está ocupado, toca de nuevo`
 
 const ACTIONS_HOLD = 12000 // un globo con botones se va solo después de esto (no queda tapando la Home)
 // Un globo con una oferta (el comentario del carro) da más tiempo para leerla y decidir; si se va solo, queda anotado
@@ -512,7 +514,8 @@ export default function LiveHomeFeed({ push, active = true }) {
     return () => window.removeEventListener(REPLAY_EVENT, replay)
   }, [clearTimers, speak])
 
-  // Tocar una ocasión pide su kit a la API. Sin kit (204 o sin red) la ocasión no queda elegida y el agente no dice nada.
+  // Tocar una ocasión pide su kit a la API. Sin kit (204) la ocasión no queda elegida y el agente no dice nada; si la API
+  // no contestó (llena, caída o sin responder a tiempo), tampoco queda elegida y un aviso pide tocarla de nuevo.
   const pickPlan = async (id) => {
     const chosen = plans.find((option) => option.id === id)
     const mine = (planRun.current += 1)
@@ -524,14 +527,16 @@ export default function LiveHomeFeed({ push, active = true }) {
     setKitAdded(null)
     const seen = spoken.current
     let made = null
+    let failed = false
     try {
       made = await offer('plan', { occasion: id }, { userId: userId(), surface: 'home' })
     } catch {
-      // Sin respuesta: queda como estaba.
+      failed = true
     }
     if (mine !== planRun.current) return // eligió otra ocasión (o repitió la escena) mientras llegaba
     if (!made?.products.length) {
       setPlan(null)
+      if (failed) toast(PLAN_FAILED)
       return
     }
     // Cada producto del kit es una sugerencia mostrada, con su propio concepto.

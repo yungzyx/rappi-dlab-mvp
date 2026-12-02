@@ -158,7 +158,7 @@ export default function StoreScreen({ back, params }) {
   return (
     <div ref={scrollRef} className="screen store">
       <div className={store.logo ? 'store-hero is-logo' : 'store-hero'}>
-        <Img src={store.img} eager />
+        <Img src={store.img} eager size={393} />
       </div>
       <BackButton className="store-round store-round--back" onClick={back} />
       {!notInCatalog && (
@@ -254,7 +254,7 @@ export default function StoreScreen({ back, params }) {
                   }}
                 />
               )}
-              {error && <OfflineNotice onRetry={retry} />}
+              {error && <OfflineNotice onRetry={retry} error={error} />}
               {!data && !error && <MenuSkeleton tabs={aisles.length === 0} />}
               {data?.sections && <RealMenu sections={menuSections} scrollRef={scrollRef} />}
               {showingForYou && !restaurant && (

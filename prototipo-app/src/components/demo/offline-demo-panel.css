@@ -76,11 +76,37 @@
 }
 
 /* En el teléfono: abajo a la izquierda, para no tapar la barra de estado */
-@media (max-width: 500px) {
+@media (max-width: 500px), (max-height: 500px) and (pointer: coarse) {
   .offline-demo {
     top: auto;
     bottom: 12px;
-    left: 12px;
+    left: calc(12px + env(safe-area-inset-left, 0px));
     flex-direction: column-reverse;
+  }
+
+  /* Abajo a la izquierda tapa los botones de la guía: se esconde mientras su tarjeta está abierta */
+  .offline-demo.is-under-guide {
+    display: none;
+  }
+}
+
+/* Teléfono en horizontal: abajo a la izquierda tapaba "Inicio" de la barra; arriba a la derecha no hay nada */
+@media (max-height: 500px) and (pointer: coarse) {
+  .offline-demo {
+    top: 12px;
+    bottom: auto;
+    left: auto;
+    right: calc(12px + env(safe-area-inset-right, 0px));
+    flex-direction: column;
+    align-items: flex-end;
+  }
+
+  .offline-demo-panel {
+    max-height: calc(100vh - 70px);
+  }
+
+  /* Con el buscador de Mochi abierto, arriba a la derecha taparía el final del campo (la ×) */
+  body:has(.agent-search.is-open) .offline-demo {
+    display: none;
   }
 }

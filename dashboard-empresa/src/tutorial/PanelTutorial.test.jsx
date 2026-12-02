@@ -10,6 +10,13 @@ const title = () => within(guide()).getByRole('heading').textContent
 const click = (name) => act(async () => fireEvent.click(within(guide()).getByRole('button', { name })))
 const tap = (element) => act(async () => fireEvent.click(element))
 const wait = (ms) => act(async () => vi.advanceTimersByTime(ms))
+/** "Atrás" (-1) o "adelante" (1) del navegador: espera el popstate. */
+const travel = (delta) =>
+  act(async () => {
+    const popped = new Promise((done) => window.addEventListener('popstate', done, { once: true }))
+    window.history.go(delta)
+    await popped
+  })
 const highlighted = (id) => document.getElementById(id).closest('section').classList.contains('tutorial-highlight')
 
 // jsdom no tiene diseño: cada título está donde el test lo pone (`place`, como si la persona se hubiera desplazado hasta
@@ -264,6 +271,54 @@ describe('la guía del panel', () => {
     place('como-va', 120)
     await wait(450)
     expect(title()).toBe('¡Bien! Llegaste a "Cómo va".')
+  })
+
+  test('the back and forward of the browser change the view, not the step: no false arrival, and a reload resumes', async () => {
+    mockLayout()
+    window.history.pushState(null, '', '/tutorial') // sin entradas hacia adelante de otro test
+    const start = window.history.length
+    fakeTimers()
+    const { unmount } = await renderWithData(<App />)
+    expect(window.history.length).toBe(start) // la entrada de /tutorial no se duplica: se reescribe
+    expect(window.location.pathname).toBe('/')
+    await click('Empezar')
+    await arrive('como-va')
+    await arrive('que-decidir')
+    expect(title()).toBe('Toca "Clientes" arriba y baja hasta "Dónde está la venta cruzada".')
+
+    await tap(screen.getByRole('tab', { name: 'Retención y venta cruzada' }))
+    expect(title()).toBe('Baja hasta "Dónde está la venta cruzada".')
+    expect(window.history.length).toBe(start + 1)
+
+    // "Atrás" vuelve al Resumen y la instrucción con él; el título del paso no está en la página: no cuenta.
+    await travel(-1)
+    expect(screen.getByRole('tabpanel').id).toBe('panel-resumen')
+    expect(title()).toBe('Toca "Clientes" arriba y baja hasta "Dónde está la venta cruzada".')
+    place('venta-cruzada', 120)
+    await wait(1000)
+    expect(title()).toBe('Toca "Clientes" arriba y baja hasta "Dónde está la venta cruzada".')
+    expect(sessionStorage.getItem(KEY)).toBe('3')
+
+    // "Adelante" vuelve a Clientes: ahí la sección sí está y la guía sigue.
+    await travel(1)
+    expect(screen.getByRole('tabpanel').id).toBe('panel-clientes')
+    await wait(450)
+    expect(title()).toBe('¡Bien! Llegaste a "Dónde está la venta cruzada".')
+    await click('Siguiente')
+    expect(title()).toBe('Toca "Mochi" arriba y baja hasta "Lo que ofrece Mochi".')
+
+    // Otra vez "atrás", y una recarga: el mismo paso, en la vista de esa entrada.
+    await travel(-1)
+    expect(window.location.search).toBe('?vista=resumen&fuente=simulados')
+    unmount()
+    place('venta-cruzada', null)
+    await renderWithData(<App />)
+    expect(screen.getByRole('tabpanel').id).toBe('panel-resumen')
+    expect(within(guide()).getByText(`Paso 5 de ${STEPS.length}`)).toBeTruthy()
+    expect(title()).toBe('Toca "Mochi" arriba y baja hasta "Lo que ofrece Mochi".')
+    await tap(screen.getByRole('tab', { name: 'Mochi y búsquedas' }))
+    await arrive('ofertas')
+    expect(title()).toBe('Toca "Mochi" arriba, luego "Búsquedas", y baja hasta "Qué buscan y no encuentran".')
   })
 
   test('back to the first step, the focus stays in the card (its "Atrás" is gone)', async () => {

@@ -15,6 +15,8 @@ os.environ["API_NEW_USERS_PER_IP_DAY"] = "0"
 # Sin precarga de los índices al arrancar la API: abriría su propia conexión a DATABASE_URL (la base real) y alargaría
 # la suite. test_api_startup y test_prewarm la prueban por su cuenta.
 os.environ["API_PREWARM"] = "0"
+# Sin caché del panel: cada test cambia la base y pide las métricas de nuevo. test_analytics_cache la prueba encendida.
+os.environ["API_ANALYTICS_CACHE_S"] = "0"
 
 import pytest  # noqa: E402
 

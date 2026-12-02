@@ -105,7 +105,7 @@ export function ProductCards({ products, onOpenProduct, delay = 0 }) {
             onClick={() => sheet.open(product, { onOpenStore: () => onOpenProduct(product) })}
           >
             <span className="agent-msg-product-media">
-              <Img src={product.img} draggable="false" />
+              <Img src={product.img} size={80} draggable="false" />
               {product.ageRestricted && (
                 <span className="agent-msg-product-age" aria-label="Solo mayores de 18">
                   +18
@@ -130,7 +130,7 @@ export function ProductCards({ products, onOpenProduct, delay = 0 }) {
 function StoreLogo({ store }) {
   const [broken, setBroken] = useState(false)
   if (!store.logo || broken) return <span className="agent-msg-also-initial">{store.name.trim().charAt(0)}</span>
-  return <Img src={store.logo} onError={() => setBroken(true)} />
+  return <Img src={store.logo} size={34} onError={() => setBroken(true)} />
 }
 
 /** "También en": otras verticales con oferta de lo pedido y sus tiendas reales. Cada una abre su vertical. */
