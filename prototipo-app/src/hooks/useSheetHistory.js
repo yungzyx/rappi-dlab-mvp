@@ -88,6 +88,8 @@ export function useSheetHistory(open, onClose, enabled = true) {
       const timer = setTimeout(() => {
         if (releasing?.id !== id) return
         releasing = null
+        // Sin window, el entorno ya se desmontó (un test que terminó antes de que esto venciera): no hay historial.
+        if (typeof window === 'undefined') return
         // Si otro retrocedió en el mismo toque, su entrada ya no está arriba: no se retrocede dos veces.
         if (sheetsOf(window.history.state).at(-1) === id) goBack()
       }, RELEASE_MS)

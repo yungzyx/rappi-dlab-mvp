@@ -239,3 +239,18 @@ test('hoja sobre el buscador: "atrás" cierra la hoja, después el buscador', as
   expect(screen.queryByText('buscador abierto')).toBeNull()
   expect(window.history.state).toEqual({ nav: 'store' })
 })
+
+test('si el entorno ya no tiene window cuando vence el temporizador, no falla (tests que terminan antes)', () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  try {
+    render(<WithSheet />)
+    fireEvent.click(screen.getByText('abrir Tu carro'))
+    fireEvent.click(screen.getByText('listo Tu carro'))
+    vi.stubGlobal('window', undefined)
+    // Vence el temporizador que consume la entrada de la hoja (RELEASE_MS, 100 ms).
+    expect(() => vi.advanceTimersByTime(100)).not.toThrow()
+  } finally {
+    vi.unstubAllGlobals()
+    vi.useRealTimers()
+  }
+})
