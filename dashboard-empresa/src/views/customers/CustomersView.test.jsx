@@ -321,7 +321,7 @@ describe('CustomersView', () => {
     await renderWithData(<CustomersView source="prototype" tab="audiencias" />)
     expect(screen.getAllByRole('row')[1].textContent).toContain('—') // una foto sin el cambio
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Descargar la lista de X en CSV' })))
-    expect(screen.getByRole('status').textContent).toBe('No se pudo: la lista sale de la API en marcha.')
+    expect(screen.getByRole('status').textContent).toBe('No se pudo: la lista solo se baja con las cifras en vivo.')
   })
 
   test('audiences say so when none reaches the minimum', async () => {

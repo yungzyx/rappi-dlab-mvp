@@ -3,6 +3,7 @@ import { Delta } from '../../components/Delta.jsx'
 import { Meter } from '../../components/Meter.jsx'
 import { EmptyState } from '../../components/States.jsx'
 import { formatDate, formatNumber, formatPct, formatPoints } from '../../lib/format.js'
+import { plural } from '../../lib/labels.js'
 import { motorRows } from './motor.js'
 
 const COLUMNS = [
@@ -14,7 +15,7 @@ const COLUMNS = [
       <span className="cell-stack">
         <strong>{row.decides}</strong>
         <span className="cell-sub">
-          Acierto: {row.metric} ({formatNumber(row.n)} personas)
+          Acierto: {row.metric} ({formatNumber(row.n)} {plural(row.n, 'persona')})
         </span>
       </span>
     ),

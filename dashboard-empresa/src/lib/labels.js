@@ -1,4 +1,5 @@
 import { AGENT_NAME } from './agentName.js'
+import { formatDate } from './format.js'
 
 // Nombres visibles de los códigos que entrega el backend.
 const VERTICALS = {
@@ -81,10 +82,8 @@ export const RISK_STATUS = {
   en_riesgo: { label: 'En riesgo', tone: 'warn' },
 }
 
-/** "simulación (2026-10-09) y muestra pública (2026-10-09)": de dónde salen las respuestas guardadas, sin repetir. */
-export function describeOrigins(fallbacks) {
-  const origins = fallbacks.map((fallback) =>
-    fallback.guardado ? `${fallback.guardado.origen} (${fallback.guardado.fecha})` : 'origen sin registrar',
-  )
-  return joinList([...new Set(origins)])
+/** "04-11-2026 y 25-11-2026": cuándo se guardaron las respuestas que se ven, sin repetir; '' si ninguna lo dice. */
+export function describeSavedDates(fallbacks) {
+  const dates = fallbacks.filter((fallback) => fallback.guardado?.fecha).map((f) => formatDate(f.guardado.fecha))
+  return joinList([...new Set(dates)])
 }

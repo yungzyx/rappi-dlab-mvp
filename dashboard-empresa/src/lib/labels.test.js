@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { demandLabel, describeFallbacks, describeOrigins, ENDPOINTS, plural, verticalLabel } from './labels.js'
+import { demandLabel, describeFallbacks, describeSavedDates, ENDPOINTS, plural, verticalLabel } from './labels.js'
 import { PANEL_METRICS } from './metrics.js'
 
 describe('describeFallbacks', () => {
@@ -71,19 +71,19 @@ describe('etiquetas', () => {
   })
 })
 
-describe('describeOrigins', () => {
-  test('lists each saved origin once, with its date', () => {
-    const simulated = { origen: 'simulación', fecha: '2026-10-09' }
+describe('describeSavedDates', () => {
+  test('lists each saved date once, in the panel format', () => {
+    const early = { origen: 'simulación', fecha: '2026-11-04' }
     expect(
-      describeOrigins([
-        { guardado: simulated },
-        { guardado: simulated },
-        { guardado: { origen: 'muestra pública', fecha: '2026-10-09' } },
+      describeSavedDates([
+        { guardado: early },
+        { guardado: early },
+        { guardado: { origen: 'a mano', fecha: '2026-11-25' } },
       ]),
-    ).toBe('simulación (2026-10-09) y muestra pública (2026-10-09)')
+    ).toBe('04-11-2026 y 25-11-2026')
   })
 
-  test('says so when a saved response has no origin', () => {
-    expect(describeOrigins([{ guardado: null }])).toBe('origen sin registrar')
+  test('says nothing when no saved response has a date', () => {
+    expect(describeSavedDates([{ guardado: null }])).toBe('')
   })
 })

@@ -9,7 +9,7 @@ import { Meter } from '../../components/Meter.jsx'
 import { EmptyState } from '../../components/States.jsx'
 import { Stats } from '../../components/Stats.jsx'
 import { formatNumber, formatPct, formatSignedPct } from '../../lib/format.js'
-import { verticalLabel } from '../../lib/labels.js'
+import { plural, verticalLabel } from '../../lib/labels.js'
 import { useAnalytics, useAnalyticsMany } from '../../lib/useAnalytics.js'
 import { thinAssortment } from './demand.js'
 import { GuardBlocks } from './GuardBlocks.jsx'
@@ -44,7 +44,9 @@ function OfferStats({ source }) {
           label: 'Aceptadas',
           value: totals.rate === null ? formatNumber(totals.accepted) : formatPct(totals.rate),
           note:
-            totals.rate === null ? 'la tasa aparece desde 10 mostradas' : `${formatNumber(totals.accepted)} ofertas`,
+            totals.rate === null
+              ? 'la tasa aparece desde 10 mostradas'
+              : `${formatNumber(totals.accepted)} ${plural(totals.accepted, 'oferta')}`,
         },
         {
           label: 'Entre verticales, llegan a pedido',

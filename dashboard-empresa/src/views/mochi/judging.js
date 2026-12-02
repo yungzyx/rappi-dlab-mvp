@@ -19,7 +19,15 @@ export const VERDICTS = [
  */
 export const JUDGE_PATTERN = /^[A-Za-z0-9_-]{1,16}$/
 
-export class JudgingError extends Error {}
+/** `readOnly`: el sitio no guarda juicios (el público responde 403 a toda escritura del panel). */
+export class JudgingError extends Error {
+  constructor(message, { readOnly = false } = {}) {
+    super(message)
+    this.readOnly = readOnly
+  }
+}
+
+export const READ_ONLY_MESSAGE = 'En el sitio público no se guardan juicios.'
 
 async function request(path, options) {
   if (!LIVE_API) throw new JudgingError('Este archivo no tiene una API detrás: aquí no se juzga.')
@@ -27,12 +35,15 @@ async function request(path, options) {
   try {
     response = await fetch(`${API_URL}${path}`, { ...options, signal: AbortSignal.timeout(TIMEOUT_MS) })
   } catch {
-    throw new JudgingError('La API no responde.')
+    throw new JudgingError('No pudimos conectarnos.')
   }
   if (response.status === 404 && !path.includes('/pares/')) {
-    throw new JudgingError('Esta API no tiene encendidas las rutas del panel (API_ENABLE_ANALYTICS).')
+    throw new JudgingError('Este sitio no tiene encendido "Juzgar la búsqueda".')
   }
-  if (!response.ok) throw new JudgingError(`La API respondió ${response.status}.`)
+  if (response.status === 403 && options?.method === 'PUT') {
+    throw new JudgingError(READ_ONLY_MESSAGE, { readOnly: true })
+  }
+  if (!response.ok) throw new JudgingError('Algo falló al conectarnos.')
   return response.json()
 }
 

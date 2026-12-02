@@ -21,7 +21,7 @@ export function UnmetDemand({ rows }) {
   if (!rows.length) {
     return (
       <EmptyState title="Sin demanda no satisfecha que mostrar">
-        La API solo agrupa consultas sin resultado que pidieron 5 o más personas distintas.
+        Solo se agrupan las consultas sin resultado que pidieron 5 o más personas distintas.
       </EmptyState>
     )
   }

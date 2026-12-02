@@ -56,7 +56,7 @@ describe('panel en un solo HTML', () => {
     expect(screen.getByText(/el panel como estaba el 23-10-2026\. No se actualiza/)).toBeTruthy()
     // De dónde salió (la copia de la base), solo en el pie.
     expect(document.querySelector('.site-footer').textContent).toMatch(
-      /23-10-2026 .*copia de la base \(rappi_staging\)/,
+      /23-10-2026 desde una copia de la base del prototipo/,
     )
     // La fecha de los precios del catálogo también sale de la foto.
     expect(document.querySelector('.masthead-catalog').textContent).toBe(

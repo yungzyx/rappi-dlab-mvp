@@ -111,7 +111,7 @@ describe('ExperimentsView', () => {
     await renderWithData(<ExperimentsView source="prototype" />)
 
     expect(await screen.findByText('El grupo de control está apagado')).toBeTruthy()
-    expect(screen.getByText(/Con OFFERS_CONTROL_PCT en 0 nadie tiene variante/)).toBeTruthy()
+    expect(screen.getByText(/Hoy nadie queda en el grupo de control/)).toBeTruthy()
     expect(screen.queryByRole('table', { name: 'Grupo de control: Mochi apagado' })).toBeNull()
     expect(screen.queryByTestId('tamano-grupos')).toBeNull()
   })
@@ -141,7 +141,7 @@ describe('ExperimentsView', () => {
 
     const table = await screen.findByRole('table', { name: 'Grupo de control: Mochi apagado' })
     const note = screen.getByTestId('expuestas-nota').textContent
-    expect(note).toContain('Los dos grupos se cuentan igual, con lo que anota la API')
+    expect(note).toContain('Los dos grupos se cuentan igual, con lo que anota el sistema')
     expect(note).not.toMatch(/no se comparan/)
     const column = within(table)
       .getAllByRole('columnheader')

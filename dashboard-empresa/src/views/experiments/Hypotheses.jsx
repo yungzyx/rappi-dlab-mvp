@@ -5,6 +5,7 @@ import { Icon } from '../../components/Icon.jsx'
 import { EmptyState } from '../../components/States.jsx'
 import { Stats } from '../../components/Stats.jsx'
 import { formatNumber, formatPct, formatPoints } from '../../lib/format.js'
+import { plural } from '../../lib/labels.js'
 import { useAnalytics } from '../../lib/useAnalytics.js'
 import { pilotProgress } from '../overview/pilot.js'
 import { cohortPeople, variantLabel } from './experiments.js'
@@ -126,11 +127,12 @@ export function GroupTable({ caption, columns }) {
   )
 }
 
-export const valueWithN = (value, n, noun) => (
+/** La cifra y, debajo, cuántos la forman: "1 persona", "8 personas". */
+export const valueWithN = (value, n, one, many) => (
   <span className="cell-stack">
     {value}
     <span className="cell-sub">
-      {formatNumber(n)} {noun}
+      {formatNumber(n)} {plural(n, one, many)}
     </span>
   </span>
 )
@@ -154,7 +156,11 @@ function H1({ experiment, mode, source }) {
       >
         <Figure
           value={formatPct(population.pct)}
-          unit={`de ${formatNumber(population.personas)} personas que pidieron en ${monthName(population.mes)} volvieron a pedir en ${monthName(population.mes_siguiente)}`}
+          unit={
+            population.personas === 1
+              ? `de 1 persona que pidió en ${monthName(population.mes)} volvió a pedir en ${monthName(population.mes_siguiente)}`
+              : `de ${formatNumber(population.personas)} personas que pidieron en ${monthName(population.mes)} volvieron a pedir en ${monthName(population.mes_siguiente)}`
+          }
         />
       </HypothesisCard>
     )
@@ -216,7 +222,7 @@ function H2({ experiment, mode, source }) {
           />
           <Figure
             value={formatPct(population.rest_a_turbo.pct)}
-            unit={`de ${formatNumber(population.rest_a_turbo.personas)} clientes de Restaurantes (${population.rest_a_turbo.dias} días) también pidió en Turbo`}
+            unit={`de ${formatNumber(population.rest_a_turbo.personas)} ${plural(population.rest_a_turbo.personas, 'cliente')} de Restaurantes (${population.rest_a_turbo.dias} días) también pidió en Turbo`}
           />
         </div>
       </HypothesisCard>
@@ -245,7 +251,7 @@ function H2({ experiment, mode, source }) {
             header: `Pedidos por persona (${frequency.dias} días)`,
             value: (variant) => {
               const row = byVariant(frequency.variantes, variant)
-              return valueWithN(formatNumber(row.pedidos_30d, 2), row.personas_30d, 'personas')
+              return valueWithN(formatNumber(row.pedidos_30d, 2), row.personas_30d, 'persona')
             },
             diff: (
               <>
@@ -258,7 +264,7 @@ function H2({ experiment, mode, source }) {
             header: 'Restaurantes → Turbo',
             value: (variant) => {
               const row = byVariant(turbo.variantes, variant)
-              return valueWithN(formatPct(row.pct), row.personas, 'clientes')
+              return valueWithN(formatPct(row.pct), row.personas, 'cliente')
             },
             diff: (
               <>
@@ -297,7 +303,7 @@ function H3({ experiment, mode, source }) {
           value={formatPct(population.si_pct)}
           unit={
             population.respondidas
-              ? `respondió "Sí" (de ${formatNumber(population.respondidas)} respuestas)`
+              ? `respondió "Sí" (de ${formatNumber(population.respondidas)} ${plural(population.respondidas, 'respuesta')})`
               : source === 'synthetic'
                 ? 'Los datos simulados no traen la pregunta: se ve con el uso del MVP'
                 : 'Nadie respondió todavía'
@@ -327,7 +333,7 @@ function H3({ experiment, mode, source }) {
             header: 'Respondió "Sí"',
             value: (variant) => {
               const row = byVariant(survey.variantes, variant)
-              return valueWithN(formatPct(row.si_pct), row.respondidas, 'respuestas')
+              return valueWithN(formatPct(row.si_pct), row.respondidas, 'respuesta')
             },
             diff: (
               <>
@@ -346,7 +352,7 @@ function H3({ experiment, mode, source }) {
 export function MissingHypotheses() {
   return (
     <EmptyState title="Esta respuesta no trae las hipótesis" inline>
-      Se ven con la API al día o con una foto grabada desde el 13-11 (npm run panel:snapshot).
+      Se ven con las cifras en vivo o con una foto grabada desde el 13-11.
     </EmptyState>
   )
 }
@@ -361,15 +367,15 @@ export function Hypotheses({ source }) {
       {mode === 'poblacion' && (
         <Caveat>
           {experiment.control_pct === 0
-            ? 'El grupo de control está apagado (OFFERS_CONTROL_PCT en 0): cada tarjeta describe a toda la población. Para medir, la API se levanta con OFFERS_CONTROL_PCT entre 1 y 50.'
+            ? `El grupo de control todavía está apagado: hoy todas las personas ven a ${AGENT_NAME}, así que cada tarjeta describe a toda la población. Para medir, una parte de las personas tiene que quedar sin ${AGENT_NAME}.`
             : 'Un grupo todavía no tiene personas: cada tarjeta describe a toda la población hasta que los dos las tengan.'}
         </Caveat>
       )}
       {mode === 'grupos' && source === 'synthetic' && (
         <Caveat>
           Datos simulados: el grupo de control y la diferencia entre los grupos salen de supuestos puestos a mano en el
-          generador (rappi-ia/src/rappi_ia/events/synth.py), no de un efecto medido. Muestran cómo se lee cada
-          hipótesis, sin veredicto ni intervalo.
+          generador de datos simulados, no de un efecto medido. Muestran cómo se lee cada hipótesis, sin veredicto ni
+          intervalo.
         </Caveat>
       )}
       <div className="hypotheses" data-mode={mode}>
@@ -416,7 +422,7 @@ export function Adoption({ source }) {
     )
   }
   const population = experiment.poblacion.adopcion
-  const of = `de ${formatNumber(population.personas)} personas activas (${population.dias} días)`
+  const of = `de ${formatNumber(population.personas)} ${plural(population.personas, 'persona activa', 'personas activas')} (${population.dias} días)`
   // El simulador no genera ocultar ni silenciar (como en "¿Mochi molesta?"): un 0 % diría algo que no midió.
   const simulated = source === 'synthetic'
   const notRecorded = 'los datos simulados no lo registran'

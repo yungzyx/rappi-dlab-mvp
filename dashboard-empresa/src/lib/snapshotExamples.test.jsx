@@ -32,7 +32,7 @@ describe('panel en un solo HTML armado con los ejemplos de los tests', () => {
     expect(screen.queryByText(/el panel como estaba/)).toBeNull()
     expect(screen.getByText('Foto de ejemplos', { selector: '.data-status' })).toBeTruthy()
     const footer = document.querySelector('.site-footer').textContent
-    expect(footer).toMatch(/Respuestas de ejemplo de los tests \(src\/fixtures\), armadas el 26-11-2026/)
+    expect(footer).toMatch(/Respuestas de ejemplo de los tests, armadas el 26-11-2026/)
     expect(footer).not.toMatch(/copia de la base/)
   })
 })

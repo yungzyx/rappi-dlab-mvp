@@ -150,9 +150,8 @@ function NobodyYet({ experiment }) {
   if (experiment.id === 'ofertas_control' && experiment.control_pct === 0) {
     return (
       <EmptyState title="El grupo de control está apagado" inline>
-        Con OFFERS_CONTROL_PCT en 0 nadie tiene variante y {AGENT_NAME} está para todos. Para medir su efecto, la API se
-        levanta con OFFERS_CONTROL_PCT entre 1 y 50 (la parte de las personas que queda en control, con {AGENT_NAME}{' '}
-        apagado).
+        Hoy nadie queda en el grupo de control y {AGENT_NAME} está para todos. Para medir su efecto, una parte de las
+        personas (hasta la mitad) tiene que quedar en el grupo de control, con {AGENT_NAME} apagado.
       </EmptyState>
     )
   }
@@ -209,10 +208,10 @@ function Retention({ retention, source }) {
       </p>
       <p className="block-note" data-testid="expuestas-cohorte-nota">
         Con oferta elegible antes de M+1: de esta misma cohorte, con una oferta retenible entre su asignación y el
-        inicio de M+1, contada igual en los dos grupos con lo que anota la API. En tratamiento puede no haberla visto
-        (la Home estaba tapada, {AGENT_NAME} en silencio o la había rechazado antes). Es la parte expuesta del plan de
-        piloto: el efecto entre expuestos es la diferencia dividida por esa parte, si en quien no tuvo una oferta el
-        efecto es cero.
+        inicio de M+1, contada igual en los dos grupos con lo que anota el sistema. En tratamiento puede no haberla
+        visto (la Home estaba tapada, {AGENT_NAME} en silencio o la había rechazado antes). Es la parte expuesta del
+        plan de piloto: el efecto entre expuestos es la diferencia dividida por esa parte, si en quien no tuvo una
+        oferta el efecto es cero.
       </p>
     </>
   )
@@ -223,7 +222,7 @@ function OfferedNote() {
   return (
     <p className="block-note" data-testid="expuestas-nota">
       Personas con oferta: con una oferta que {AGENT_NAME} propone solo desde su asignación, sin tope. Los dos grupos se
-      cuentan igual, con lo que anota la API de lo que la app pide en los dos (control la pide aunque no la vea): en
+      cuentan igual, con lo que anota el sistema de lo que la app pide en los dos (control la pide aunque no la vea): en
       control la oferta retenida y en tratamiento la misma oferta entregada, la haya alcanzado a mostrar la app o no.
       "Muéstrame algo nuevo" no cuenta: se pide en el menú de la mascota, que control no tiene.
     </p>
@@ -287,7 +286,7 @@ export function ExperimentsView({ source }) {
                 H1: retención M+1 (meta +2 puntos). H2: pedidos por persona en 30 días y, de los clientes de
                 Restaurantes, la parte que pide en Turbo en 28 días (meta +10 % relativo sobre el control). H3: el % de
                 "Sí" a "¿Encontraste lo que buscabas?", con la prueba a una cola y sin umbral. Todo cuenta desde la
-                asignación, por intención de tratar (docs/plan-piloto.md).
+                asignación, por intención de tratar, como dice el plan de piloto.
               </p>
               <p>
                 Bajo el mínimo de cada una, la diferencia no es concluyente y va sin intervalo. El mínimo de la H1 es
@@ -321,8 +320,9 @@ export function ExperimentsView({ source }) {
                 con y sin el proyecto. La fórmula de cada meta está en su ayuda.
               </p>
               <p>
-                Los campos parten vacíos: el panel no trae cifras de Rappi. Lo que escribes no va a la API ni sale del
-                navegador; queda en esta pestaña hasta que la cierras o tocas "Borrar". Separador decimal: coma.
+                Los campos parten vacíos: el panel no trae cifras de Rappi. Lo que escribes no se envía a ningún lado ni
+                sale del navegador; queda en esta pestaña hasta que la cierras o tocas "Borrar". Separador decimal:
+                coma.
               </p>
             </>
           }
