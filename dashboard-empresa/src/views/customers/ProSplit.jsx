@@ -4,6 +4,7 @@ import { Panel } from '../../components/Panel.jsx'
 import { EmptyState } from '../../components/States.jsx'
 import { BarRows } from '../../components/charts/BarRows.jsx'
 import { formatNumber, formatPct } from '../../lib/format.js'
+import { plural } from '../../lib/labels.js'
 import { useAnalytics } from '../../lib/useAnalytics.js'
 
 const GROUP_LABELS = { pro: 'Pro', sin_pro: 'Sin Pro' }
@@ -76,7 +77,11 @@ function Facets({ groups }) {
 export function ProSplit({ source }) {
   const split = useAnalytics('pro', source)
   const missing =
-    split.sin_dato > 0 ? ` ${formatNumber(split.sin_dato)} personas con pedidos no tienen la marca y no entran.` : ''
+    split.sin_dato === 1
+      ? ' 1 persona con pedidos no tiene la marca y no entra.'
+      : split.sin_dato > 0
+        ? ` ${formatNumber(split.sin_dato)} personas con pedidos no tienen la marca y no entran.`
+        : ''
   const title = 'Pro frente a sin Pro'
   const help = (
     <p>
@@ -95,13 +100,14 @@ export function ProSplit({ source }) {
       </Panel>
     )
   }
-  const count = (group) => formatNumber(split.grupos.find((row) => row.grupo === group)?.personas)
+  const people = (group) => split.grupos.find((row) => row.grupo === group)?.personas
+  const count = (group) => formatNumber(people(group))
   return (
     <ChartPanel
       title={title}
       help={help}
       name="Pro y sin Pro"
-      meta={`Pro: ${count('pro')} personas con pedidos · Sin Pro: ${count('sin_pro')}`}
+      meta={`Pro: ${count('pro')} ${plural(people('pro'), 'persona')} con pedidos · Sin Pro: ${count('sin_pro')}`}
       chart={<Facets groups={split.grupos} />}
       table={<DataTable caption="Pro y sin Pro" columns={COLUMNS} rows={split.grupos} rowKey={(row) => row.grupo} />}
     />

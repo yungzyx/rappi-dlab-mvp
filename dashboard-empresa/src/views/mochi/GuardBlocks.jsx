@@ -47,15 +47,15 @@ export function GuardBlocks({ source }) {
   if (source === 'synthetic') {
     return (
       <EmptyState title="Los datos simulados no pasan por las guardias" inline>
-        El contador anota lo que las guardias sacan cuando {AGENT_NAME} arma una oferta en la API: se ve con el uso del
-        MVP (fuente prototipo).
+        El contador anota lo que las guardias sacan cuando {AGENT_NAME} arma una oferta: se ve con el uso del MVP
+        (fuente Prototipo).
       </EmptyState>
     )
   }
   if (!data.total) {
     return (
       <EmptyState title="Las guardias todavía no sacaron nada" inline>
-        Se cuenta desde que la API anota lo que las guardias sacan de cada oferta.
+        Se cuenta desde que el sistema anota lo que las guardias sacan de cada oferta.
       </EmptyState>
     )
   }

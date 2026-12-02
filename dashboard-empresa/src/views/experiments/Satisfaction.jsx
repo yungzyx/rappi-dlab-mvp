@@ -57,7 +57,7 @@ function ShareCard({ id, tag, title, goal, question, block, population, keys, un
             header: keys.header,
             value: (variant) => {
               const row = byVariant(block.variantes, variant)
-              return valueWithN(formatPct(row[keys.pct]), row[keys.n], row[keys.n] === 1 ? keys.one : keys.noun)
+              return valueWithN(formatPct(row[keys.pct]), row[keys.n], keys.one, keys.noun)
             },
             diff: (
               <>
@@ -111,7 +111,7 @@ function TrustCard({ trust, population, mode, source }) {
 function MissingSatisfaction() {
   return (
     <EmptyState title="Esta respuesta no trae la satisfacción" inline>
-      Se ve con la API al día o con una foto grabada desde el 14-11 (npm run panel:snapshot).
+      Se ve con las cifras en vivo o con una foto grabada desde el 14-11.
     </EmptyState>
   )
 }

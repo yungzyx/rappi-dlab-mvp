@@ -5,6 +5,7 @@ import {
   getPrototypeOffline,
   loadAnalytics,
   loadCatalogDates,
+  PROTOTYPE_OFFLINE_MESSAGE,
   refreshSource,
   retryConnection,
   subscribeConnection,
@@ -99,7 +100,7 @@ describe('loadAnalytics', () => {
     const result = await loadAnalytics('suggestions', 'synthetic')
 
     expect(result).toEqual({ data: savedSuggestions.data, offline: true, saved: savedSuggestions.guardado })
-    expect(getFallbacks()[0]).toMatchObject({ name: 'suggestions', reason: 'respondió 500' })
+    expect(getFallbacks()[0]).toMatchObject({ name: 'suggestions', reason: 'respondió con un error' })
   })
 
   test('descarta una respuesta de otra fuente (nunca mezcla simulados con prototipo)', async () => {
@@ -121,9 +122,7 @@ describe('loadAnalytics', () => {
       vi.fn(async () => Promise.reject(new TypeError('Failed to fetch'))),
     )
 
-    await expect(loadAnalytics('offers', 'prototype')).rejects.toThrow(
-      'La API no responde: el uso del MVP solo se ve con la base viva.',
-    )
+    await expect(loadAnalytics('offers', 'prototype')).rejects.toThrow(PROTOTYPE_OFFLINE_MESSAGE)
     expect(getFallbacks()).toEqual([])
     // Queda anotado para avisarlo una sola vez; reintentar o actualizar el prototipo lo olvida.
     expect(getPrototypeOffline()).toBe(true)
@@ -142,7 +141,7 @@ describe('loadAnalytics', () => {
       vi.fn(async () => jsonResponse({ source: 'synthetic', data: [{ x: 1 }] })),
     )
 
-    await expect(loadAnalytics('trends', 'prototype')).rejects.toThrow('La API no responde')
+    await expect(loadAnalytics('trends', 'prototype')).rejects.toThrow(PROTOTYPE_OFFLINE_MESSAGE)
   })
 
   test('lo guardado trae su origen y su fecha, y quedan en el aviso', async () => {

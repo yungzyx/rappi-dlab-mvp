@@ -72,7 +72,9 @@ export function LineChart({ points, format, tickFormat = format, label, tall = 2
     ? `${pathOf(solid, x, y)}L${x(solid.length - 1).toFixed(1)},${y(0).toFixed(1)}L${x(0).toFixed(1)},${y(0).toFixed(1)}Z`
     : ''
 
-  const onPointerMove = (event) => {
+  // Mouse, lápiz o dedo: tocar o deslizar elige la semana. Al levantar el dedo la lectura queda en la semana tocada (el
+  // dedo siempre "sale" al levantarse); con el mouse vuelve a la última completa al salir.
+  const pick = (event) => {
     const box = event.currentTarget.getBoundingClientRect()
     setHover(nearestIndex(event.clientX - box.left, points.length, x0, x1))
   }
@@ -95,8 +97,9 @@ export function LineChart({ points, format, tickFormat = format, label, tall = 2
         style={{ height }}
         role="img"
         aria-label={`${label}: ${complete.length} semanas; última completa, ${lastIndex === -1 ? '—' : format(points[lastIndex].value)}`}
-        onPointerMove={onPointerMove}
-        onPointerLeave={() => setHover(null)}
+        onPointerDown={pick}
+        onPointerMove={pick}
+        onPointerLeave={(event) => event.pointerType !== 'touch' && setHover(null)}
       >
         {width > 0 && (
           <svg width={width} height={height} aria-hidden="true">

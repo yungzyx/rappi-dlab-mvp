@@ -1,12 +1,6 @@
-import {
-  API_URL,
-  isDemoActive,
-  PROTOTYPE_OFFLINE_MESSAGE,
-  SNAPSHOT_FROM_EXAMPLES,
-  SNAPSHOT_INFO,
-} from '../../lib/api.js'
+import { isDemoActive, PROTOTYPE_OFFLINE_MESSAGE, SNAPSHOT_FROM_EXAMPLES, SNAPSHOT_INFO } from '../../lib/api.js'
 import { formatDate } from '../../lib/format.js'
-import { describeFallbacks, describeOrigins } from '../../lib/labels.js'
+import { describeFallbacks, describeSavedDates } from '../../lib/labels.js'
 import { Help } from '../Help.jsx'
 import { Icon } from '../Icon.jsx'
 
@@ -74,6 +68,7 @@ export function ProvenanceChip({ source }) {
  */
 export function ConnectionNotices({ source, fallbacks, prototypeOffline, onRetry }) {
   const offline = source === 'prototype' && prototypeOffline
+  const savedDates = describeSavedDates(fallbacks)
   if (!SNAPSHOT_INFO && !offline && fallbacks.length === 0) return null
   return (
     <div className="notices">
@@ -100,7 +95,7 @@ export function ConnectionNotices({ source, fallbacks, prototypeOffline, onRetry
           <div className="provenance-inner">
             <Icon name="offline" />
             <p>
-              <strong>Sin conexión con la API:</strong> {PROTOTYPE_OFFLINE_MESSAGE}
+              <strong>Sin conexión:</strong> {PROTOTYPE_OFFLINE_MESSAGE}
             </p>
             <button type="button" className="link-button" onClick={onRetry}>
               Reintentar
@@ -113,9 +108,9 @@ export function ConnectionNotices({ source, fallbacks, prototypeOffline, onRetry
           <div className="provenance-inner">
             <Icon name="offline" />
             <p>
-              <strong>Modo sin conexión (datos guardados):</strong> la API de rappi-ia en{' '}
-              <span className="mono">{API_URL}</span> falló en {describeFallbacks(fallbacks)}. Esos bloques muestran
-              respuestas guardadas en el repo ({describeOrigins(fallbacks)}).
+              <strong>Modo sin conexión (datos guardados):</strong> no pudimos cargar en vivo{' '}
+              {describeFallbacks(fallbacks)}. Esos bloques muestran las cifras guardadas
+              {savedDates ? ` el ${savedDates}` : ''}.
             </p>
             <button type="button" className="link-button" onClick={onRetry}>
               Reintentar

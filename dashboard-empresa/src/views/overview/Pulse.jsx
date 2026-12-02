@@ -7,6 +7,7 @@ import { Meter } from '../../components/Meter.jsx'
 import { LineChart } from '../../components/charts/LineChart.jsx'
 import { Sparkline } from '../../components/charts/Sparkline.jsx'
 import { formatNumber, formatPct, formatShortDate } from '../../lib/format.js'
+import { plural } from '../../lib/labels.js'
 import { useAnalyticsMany } from '../../lib/useAnalytics.js'
 import { COMPARE_WEEKS, isPartialWeek, WEEKLY_SERIES, weeklySeries } from './weekly.js'
 
@@ -94,7 +95,8 @@ export function Pulse({ source }) {
         line={<p className="pulse-unit">pedidos por persona activa</p>}
         slot={
           <p className="pulse-context">
-            {formatNumber(kpis.pedidos_30d)} pedidos de {formatNumber(kpis.usuarios_activos)} personas en 30 días.
+            {formatNumber(kpis.pedidos_30d)} {plural(kpis.pedidos_30d, 'pedido')} de{' '}
+            {formatNumber(kpis.usuarios_activos)} {plural(kpis.usuarios_activos, 'persona')} en 30 días.
           </p>
         }
       />

@@ -6,7 +6,6 @@ import { ConnectionNotices } from './components/shell/ProvenanceBanner.jsx'
 import { SourceSwitch } from './components/shell/SourceSwitch.jsx'
 import { Tabs } from './components/shell/Tabs.jsx'
 import {
-  API_URL,
   isDemoActive,
   LIVE_API,
   refreshSource,
@@ -254,28 +253,25 @@ export default function App() {
           <div className="site-footer-inner">
             {SNAPSHOT_FROM_EXAMPLES ? (
               <p>
-                Definiciones de cada métrica: <span className="mono">docs/diseno-ia.md §5</span>. Respuestas de ejemplo
-                de los tests (src/fixtures), armadas el {formatDate(SNAPSHOT_INFO.fecha)}: no se grabaron desde una
-                base.
+                Las definiciones de las métricas están en sus botones de ayuda (?). Respuestas de ejemplo de los tests,
+                armadas el {formatDate(SNAPSHOT_INFO.fecha)}: no se grabaron desde una base.
               </p>
             ) : SNAPSHOT_INFO ? (
               // El archivo suelto no lleva la presentación ni habla con una API.
               <p>
-                Definiciones de cada métrica: <span className="mono">docs/diseno-ia.md §5</span>. Datos grabados el{' '}
-                {formatDate(SNAPSHOT_INFO.fecha)} desde la API de rappi-ia sobre una copia de la base (
-                {SNAPSHOT_INFO.base}).
+                Las definiciones de las métricas están en sus botones de ayuda (?). Datos grabados el{' '}
+                {formatDate(SNAPSHOT_INFO.fecha)} desde una copia de la base del prototipo.
               </p>
             ) : (
               <p>
-                Definiciones de cada métrica: <span className="mono">docs/diseno-ia.md §5</span>. Datos de la API de
-                rappi-ia en <span className="mono">{API_URL}</span>.{' '}
+                Las definiciones de las métricas están en sus botones de ayuda (?). Cifras consultadas en vivo.{' '}
                 <a href={`${import.meta.env.BASE_URL}presentacion.html`}>Presentación de la propuesta</a>.
               </p>
             )}
             <p>Prototipo dLab con Rappi · demo, no es un producto oficial de Rappi.</p>
             <p>
               Personas con id seudónimo; las listas por persona nunca muestran conceptos sensibles. Ninguna palanca se
-              escala sin un grupo de control (A/B con holdout).
+              escala sin compararla antes con un grupo de control que no la recibe.
             </p>
           </div>
         </footer>
