@@ -23,7 +23,7 @@ class ErrorBoundary extends Component {
     if (!error) return this.props.children
     if (this.props.errorFallback) return this.props.errorFallback
     // Sin la API, el prototipo se avisa una sola vez (con su Reintentar) en el aviso de procedencia, no en cada bloque.
-    if (error.message === PROTOTYPE_OFFLINE_MESSAGE) return <EmptyState title="Sin conexión con la API" />
+    if (error.message === PROTOTYPE_OFFLINE_MESSAGE) return <EmptyState title="Sin conexión" />
     return <ErrorState message={error.message} onRetry={this.retry} />
   }
 }

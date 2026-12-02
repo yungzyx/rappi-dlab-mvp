@@ -209,6 +209,14 @@ abbr {
   background-color: light-dark(#ffffff, rgba(255, 255, 255, 0.16));
 }
 
+/* En el teléfono, iPhone acerca la página al tocar un campo con letra menor a 16 px: en pantallas táctiles o angostas,
+   todo campo y selector del panel va en 16 px (:root sube la especificidad sobre la de cada componente). */
+@media (pointer: coarse), (max-width: 760px) {
+  :root :is(input, select, textarea):not([type='radio'], [type='checkbox']) {
+    font-size: 16px;
+  }
+}
+
 /* Nota bajo un bloque (fuente, definición, límite) */
 .block-note {
   max-width: 88ch;

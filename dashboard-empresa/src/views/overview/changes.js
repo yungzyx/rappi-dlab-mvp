@@ -1,6 +1,7 @@
 // "Qué cambió": lo que más se movió, para leer el panel por excepción. Sale de lo que la API ya entrega (la serie
 // semanal, lo que buscan y no encuentran, y lo que sube): ninguna cifra nueva, solo cuáles mirar primero.
 import { formatNumber, formatSignedPct } from '../../lib/format.js'
+import { plural } from '../../lib/labels.js'
 import { COMPARE_WEEKS, WEEKLY_SERIES, weeklySeries } from './weekly.js'
 
 // Bajo esto, un indicador semanal no se destaca: 5 % en un conteo, 1 punto en una tasa.
@@ -47,7 +48,7 @@ function unmetChanges(opportunities) {
       tone: 'muted',
       direction: 'up',
       title: `${row.que}: lo buscan y no lo encuentran`,
-      figure: `${formatNumber(row.usuarios)} personas`,
+      figure: `${formatNumber(row.usuarios)} ${plural(row.usuarios, 'persona')}`,
       change: formatSignedPct(row.crecimiento_pct),
       detail: `en las últimas ${COMPARE_WEEKS} semanas`,
       size: row.crecimiento_pct,

@@ -81,7 +81,7 @@ function dataFrom(body, expected, name) {
 
 async function fetchLive({ path, expected, name }) {
   const response = await fetch(`${API_URL}${path}`, { signal: AbortSignal.timeout(TIMEOUT_MS) })
-  if (!response.ok) throw new HttpError(`respondió ${response.status}`)
+  if (!response.ok) throw new HttpError('respondió con un error')
   return dataFrom(await response.json(), expected, name)
 }
 
@@ -100,7 +100,8 @@ function reasonFor(error) {
   return 'respuesta no válida'
 }
 
-export const PROTOTYPE_OFFLINE_MESSAGE = 'La API no responde: el uso del MVP solo se ve con la base viva.'
+export const PROTOTYPE_OFFLINE_MESSAGE =
+  'No pudimos cargar las cifras en vivo, y lo que se hizo en el prototipo no tiene una copia guardada.'
 
 /** Del panel en un solo HTML: la respuesta grabada, validada contra la fuente pedida igual que una en vivo. */
 async function loadFromSnapshot({ key, name, expected }) {

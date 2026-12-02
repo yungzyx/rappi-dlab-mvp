@@ -110,10 +110,23 @@
   right: 0;
 }
 
+/* El resumen y "Ir a pagar" quedan a la vista abajo de la hoja mientras se recorre el carro */
+.cart-footer {
+  position: sticky;
+  /* Hasta el borde de la hoja, sobre su relleno inferior (sheet.css: 34px y la zona segura): sin él, las líneas se veían
+     pasar bajo el botón */
+  bottom: calc(-34px - env(safe-area-inset-bottom, 0px));
+  z-index: 3; /* sobre el contador de las líneas (add-button.css: z-index 2) que pasan por debajo */
+  margin: 0 calc(-1 * var(--gutter));
+  padding: 0 var(--gutter) calc(34px + env(safe-area-inset-bottom, 0px));
+  background: var(--surface);
+  box-shadow: 0 -8px 16px -12px rgba(0, 0, 0, 0.25);
+}
+
 .cart-summary {
   display: flex;
   justify-content: space-between;
-  padding: 16px 0;
+  padding: 14px 0;
   font-size: 17px;
 }
 
@@ -129,7 +142,7 @@
 
 .cart-clear {
   display: block;
-  margin: 14px auto 0;
+  margin: 0 auto;
   font-size: 15px;
   color: var(--ink-2);
   text-decoration: underline;

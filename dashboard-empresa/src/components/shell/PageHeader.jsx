@@ -48,9 +48,9 @@ function CatalogDates() {
  */
 function dataStatus({ source, fallbacks, prototypeOffline }) {
   if (SNAPSHOT_INFO) return { kind: 'snapshot', label: SNAPSHOT_FROM_EXAMPLES ? 'Foto de ejemplos' : 'Foto grabada' }
-  if (source === 'prototype' && prototypeOffline) return { kind: 'offline', label: 'API sin conexión' }
+  if (source === 'prototype' && prototypeOffline) return { kind: 'offline', label: 'Sin conexión' }
   if (fallbacks.length > 0) return { kind: 'saved', label: 'Datos guardados' }
-  return { kind: 'live', label: 'API en vivo' }
+  return { kind: 'live', label: 'En vivo' }
 }
 
 /**

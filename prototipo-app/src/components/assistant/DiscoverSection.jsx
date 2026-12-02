@@ -59,7 +59,7 @@ export default function DiscoverSection({ rows, onOpen, title = `Descubre con ${
               <span className="discover-card-foot">
                 <span className="discover-thumbs" aria-hidden="true">
                   {row.products.slice(0, THUMBS).map((product) => (
-                    <Img key={product.id} src={product.img} draggable="false" />
+                    <Img key={product.id} src={product.img} size={28} draggable="false" />
                   ))}
                 </span>
                 <em>Explorar</em>

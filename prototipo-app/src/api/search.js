@@ -31,8 +31,9 @@ const groupOf = (backendVertical, prototypeVertical, products) => ({
  * - Con `userId` (solo en la propuesta), la dieta y las alergias que la persona le dijo a Mochi filtran los resultados
  *   (como en Mochi, sin ordenar por sus favoritas) y `preferencesNotice` lo dice (null si no filtró).
  * Un mismo producto puede salir en varios grupos con el mismo `id`: las llaves de la lista deben incluir la vertical.
+ * Con `signal`, quien llama la corta (una búsqueda vieja mientras se escribe): lanza un `ApiError` `cancelled`.
  */
-export async function searchAll(q, { vertical, current, limit, exact, userId } = {}) {
+export async function searchAll(q, { vertical, current, limit, exact, userId, signal } = {}) {
   // Se busca hasta el largo que acepta la API (el campo admite más para Mochi); `query` sigue siendo el texto entero.
   const params = new URLSearchParams({ q: q.slice(0, MAX_QUERY) })
   if (vertical) params.set('vertical', vertical)
@@ -40,7 +41,7 @@ export async function searchAll(q, { vertical, current, limit, exact, userId } =
   if (limit) params.set('limit', String(limit))
   if (exact) params.set('correct', 'false')
   if (userId) params.set('user_id', userId)
-  const response = await request(`/search?${params}`, { timeout: SEARCH_TIMEOUT_MS })
+  const response = await request(`/search?${params}`, { timeout: SEARCH_TIMEOUT_MS, signal })
   const requestId = response.request_id ?? null
   // Un grupo sin productos no se devuelve: la búsqueda en una vertical sin coincidencias es "sin resultados", no un
   // encabezado solo.

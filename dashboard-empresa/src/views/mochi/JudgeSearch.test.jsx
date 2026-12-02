@@ -61,7 +61,7 @@ describe('JudgeSearch', () => {
     expect(screen.getByText('"ramitas"')).toBeTruthy()
     expect(screen.getByText('Ramitas Evercrisp 250 g')).toBeTruthy()
     expect(screen.getByText('1 de 3 pares juzgados')).toBeTruthy()
-    expect(screen.getByText(/1 de los 4 pares de la muestra no se pueden juzgar/)).toBeTruthy()
+    expect(screen.getByText(/1 de los 4 pares de la muestra no se puede juzgar/)).toBeTruthy()
     // La tarjeta y los botones: nada del método, la posición ni otro juez (la ayuda sí lo menciona, para decirlo).
     expect(document.querySelector('.judge-card').textContent).not.toMatch(/posici|híbrido|léxic|LLM|concepto/i)
     // El servidor la arma con el catálogo de hoy, no con la tarjeta que se vio entonces: lo dice.
@@ -148,7 +148,7 @@ describe('JudgeSearch', () => {
     // Falla tarde: el error queda junto al par que se estaba guardando, y se puede volver a moverse.
     await act(async () => pending.shift()({ ok: false, status: 500, json: async () => ({}) }))
     expect(screen.getByText('"ramitas"')).toBeTruthy()
-    expect(screen.getByRole('alert').textContent).toBe('No se guardó: La API respondió 500.')
+    expect(screen.getByRole('alert').textContent).toBe('No se guardó: Algo falló. Prueba de nuevo.')
     expect(screen.getByRole('button', { name: 'Saltar' }).disabled).toBe(false)
 
     // Guarda tarde: avanza desde ese par al siguiente sin juicio.
@@ -165,7 +165,34 @@ describe('JudgeSearch', () => {
       vi.fn(async () => ({ ok: false, status: 404, json: async () => ({}) })),
     )
     await renderWithData(<JudgeSearch />)
-    expect(screen.getByRole('alert').textContent).toMatch(/API_ENABLE_ANALYTICS/)
+    expect(screen.getByRole('alert').textContent).toMatch(/no tiene encendido "Juzgar la búsqueda"/)
+  })
+
+  test('on the public site (403 on every write) it says judgments are not saved and stops judging', async () => {
+    const puts = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url, options = {}) => {
+        if (options.method !== 'PUT') return { ok: true, status: 200, json: async () => PAIRS }
+        puts.push(url)
+        return { ok: false, status: 403, json: async () => ({}) }
+      }),
+    )
+    await renderWithData(<JudgeSearch />)
+
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: /^Sirve/ })))
+    const alert = screen.getByRole('alert')
+    expect(alert.textContent).toMatch(/^En el sitio público no se guardan juicios\./)
+    expect(alert.textContent).not.toMatch(/403|API/)
+    expect(screen.getByText('"ramitas"')).toBeTruthy() // no avanza como si se hubiera guardado
+    expect(screen.getByText('1 de 3 pares juzgados')).toBeTruthy()
+    for (const name of [/^Sirve/, /^A medias/, /^No sirve/]) {
+      expect(screen.getByRole('button', { name }).disabled).toBe(true)
+    }
+    // Ni con el atajo: no se sigue juzgando a ciegas.
+    await act(async () => fireEvent.keyDown(window, { key: '0' }))
+    expect(puts).toHaveLength(1)
+    expect(screen.getByRole('button', { name: 'Saltar' }).disabled).toBe(false)
   })
 })
 

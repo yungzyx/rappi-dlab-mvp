@@ -74,13 +74,16 @@ export default function CartBar({ raised, push }) {
         ) : (
           <>
             <CartBaskets items={cart.items} />
-            <div className="cart-summary">
-              <span>Subtotal</span>
-              <strong>{formatPrice(cart.total)}</strong>
+            {/* Pegado abajo de la hoja: con un carro largo, en un teléfono chico "Ir a pagar" quedaba fuera de la vista */}
+            <div className="cart-footer">
+              <div className="cart-summary">
+                <span>Subtotal</span>
+                <strong>{formatPrice(cart.total)}</strong>
+              </div>
+              <button type="button" className="cart-checkout tap" onClick={checkout}>
+                Ir a pagar
+              </button>
             </div>
-            <button type="button" className="cart-checkout tap" onClick={checkout}>
-              Ir a pagar
-            </button>
             {confirming ? (
               <div className="sheet-confirm">
                 <p>
@@ -126,7 +129,7 @@ function CartBaskets({ items }) {
           <ul className="cart-lines">
             {basket.lines.map(({ product, qty }) => (
               <li key={lineKey(product)} className="cart-line">
-                <Img src={product.img} />
+                <Img src={product.img} size={56} />
                 <span className="cart-line-text">
                   <strong>{product.name}</strong>
                   <span className="cart-line-price">{formatPrice(parsePrice(product.price) * qty)}</span>

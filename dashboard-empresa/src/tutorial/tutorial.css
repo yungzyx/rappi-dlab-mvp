@@ -1,8 +1,9 @@
 /* ---------- La guía del panel (src/tutorial/): una tarjeta que dice qué tocar y deja navegar ---------- */
 
-/* Bajo 1200 px, una hoja abajo a todo el ancho (12 px de margen), hasta 45 % del alto con su propio scroll: arriba
-   quedan las vistas y la página, que se desplaza y se toca igual. Desde 1200 px, una tarjeta flotante en la esquina,
-   como "Ver cómo funciona". Los botones quedan siempre a la vista: lo que se desplaza es el texto. */
+/* Bajo 1200 px, una hoja abajo a todo el ancho (12 px de margen), hasta 45 % del alto (50 % en una pantalla baja) con
+   su propio scroll: arriba quedan las vistas y la página, que se desplaza y se toca igual. Desde 1200 px, una tarjeta
+   flotante en la esquina, como "Ver cómo funciona". Los botones quedan siempre a la vista: lo que se desplaza es el
+   texto, que se desvanece abajo mientras sigue más abajo. */
 .tutorial {
   position: fixed;
   z-index: 30;
@@ -65,6 +66,12 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
+}
+
+/* Hay más texto abajo: la última línea a la vista se desvanece (sirve también sobre el vidrio translúcido) */
+.tutorial-scroll--more {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 20px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 20px), transparent);
 }
 
 .tutorial-head {
@@ -269,5 +276,46 @@
 
   100% {
     outline-color: transparent;
+  }
+}
+
+/* En una pantalla baja (un iPhone SE con las barras de Safari, un celular en horizontal): la tarjeta se compacta, con
+   menos relleno y sin los puntos del avance ("Paso N de 8" queda), y puede ocupar la mitad del alto. */
+@media (max-height: 560px) {
+  .tutorial {
+    gap: 6px;
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .tutorial-dots {
+    display: none;
+  }
+
+  .tutorial-head {
+    margin-bottom: 0;
+  }
+
+  .tutorial-title {
+    margin-bottom: 2px;
+  }
+
+  .tutorial-note {
+    padding: 3px 8px;
+  }
+}
+
+@media (max-height: 560px) and (max-width: 1199px) {
+  .tutorial {
+    bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+    max-height: 50vh;
+    max-height: 50dvh;
+  }
+
+  .tutorial-open .app-main {
+    padding-bottom: 50vh;
+  }
+
+  .tutorial-open {
+    scroll-padding-bottom: calc(50vh + 16px);
   }
 }

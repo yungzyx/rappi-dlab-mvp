@@ -536,6 +536,23 @@
   height: 20px;
 }
 
+/* Al tacto, 44 × 44 px tocables como mínimo aunque el dibujo siga chico: una capa invisible centrada en el botón */
+@media (pointer: coarse), (max-width: 760px) {
+  .help-button {
+    position: relative;
+  }
+
+  .help-button::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
+}
+
 /* ---------- Salvedad: siempre visible, junto a su cifra ---------- */
 .caveat {
   display: flex;

@@ -231,6 +231,19 @@
   outline-offset: 2px;
 }
 
+/* Al tacto, cada opción se toca en 44 px de alto aunque la cápsula mida 28: la etiqueta se extiende sin dibujarse */
+@media (pointer: coarse), (max-width: 760px) {
+  .segmented-option::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    right: 0;
+    left: 0;
+    height: 44px;
+    transform: translateY(-50%);
+  }
+}
+
 /* ---------- Vistas ---------- */
 .tabs {
   display: flex;

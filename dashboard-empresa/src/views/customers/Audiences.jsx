@@ -39,7 +39,7 @@ function MembersExport({ audience, source }) {
         setStatus('Descargada')
       }
     } catch {
-      setStatus('No se pudo: la lista sale de la API en marcha.')
+      setStatus('No se pudo: la lista solo se baja con las cifras en vivo.')
     }
   }
   return (
@@ -144,7 +144,7 @@ export function Audiences({ source }) {
           <p className="block-note">
             {CAN_LIST_PEOPLE
               ? 'La lista de cada audiencia trae ids seudónimos (los mismos de la lista de riesgo) y si aceptan avisos.'
-              : 'Este archivo no trae las listas de personas: se bajan desde el panel con la API.'}
+              : 'Este archivo no trae las listas de personas: se bajan desde el panel en vivo.'}
           </p>
           {hidden && <p className="block-note">{hidden}</p>}
         </>

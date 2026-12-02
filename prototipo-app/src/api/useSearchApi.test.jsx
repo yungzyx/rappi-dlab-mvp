@@ -21,7 +21,7 @@ const reply = (name) => {
 }
 
 describe('useSearchApi', () => {
-  test('la búsqueda espera 250 ms tras la última tecla', async () => {
+  test('la búsqueda espera 400 ms tras la última tecla', async () => {
     const fetchMock = stubApi({ '/search': fixture('search-grouped') })
     const { result, rerender } = renderHook(({ q }) => useSearchApi(q), { initialProps: { q: '' } })
 
@@ -30,7 +30,7 @@ describe('useSearchApi', () => {
     rerender({ q: 'cer' })
     await advance(200)
     rerender({ q: 'cerv' })
-    await advance(249)
+    await advance(399)
     expect(fetchMock).not.toHaveBeenCalled()
     expect(result.current.loading).toBe(true)
 
@@ -48,7 +48,7 @@ describe('useSearchApi', () => {
     expect(result.current).toMatchObject({ data: null, loading: false, error: null })
 
     rerender({ q: 'cerveza' })
-    await advance(250)
+    await advance(400)
     expect(result.current.data).not.toBeNull()
     // Al borrar el texto no quedan a la vista los resultados anteriores.
     rerender({ q: 'c' })
@@ -62,9 +62,9 @@ describe('useSearchApi', () => {
       '/search': (req) => (req.query.get('q') === 'cerv' ? { slow: 1000, body: reply('vieja') } : reply('nueva')),
     })
     const { result, rerender } = renderHook(({ q }) => useSearchApi(q), { initialProps: { q: 'cerv' } })
-    await advance(250) // sale la consulta lenta
+    await advance(400) // sale la consulta lenta
     rerender({ q: 'cerve' })
-    await advance(250) // sale la rápida y llega primero
+    await advance(400) // sale la rápida y llega primero
     expect(result.current.data.groups[0].products[0].name).toBe('nueva')
 
     await advance(2000) // llega la lenta
@@ -72,19 +72,48 @@ describe('useSearchApi', () => {
     expect(result.current.loading).toBe(false)
   })
 
+  test('una consulta nueva corta la anterior en la red: no es un error y solo se ve la última', async () => {
+    const fetchMock = stubApi({
+      '/search': (req) => ({ slow: 1000, body: reply(req.query.get('q')) }),
+    })
+    const { result, rerender } = renderHook(({ q }) => useSearchApi(q), { initialProps: { q: 'pi' } })
+    await advance(400) // sale "pi", que tarda
+    rerender({ q: 'pisco' })
+    await advance(400) // sale "pisco": "pi" se corta
+    expect(asked(fetchMock)).toEqual(['pi', 'pisco'])
+    expect(fetchMock.mock.calls[0][1].signal.aborted).toBe(true)
+    expect(fetchMock.mock.calls[1][1].signal.aborted).toBe(false)
+    expect(result.current).toMatchObject({ loading: true, error: null })
+
+    await advance(1000)
+    expect(result.current).toMatchObject({ loading: false, error: null })
+    expect(result.current.data.groups[0].products[0].name).toBe('pisco')
+  })
+
+  test('escribir seguido pide una sola búsqueda (400 ms tras la última tecla)', async () => {
+    const fetchMock = stubApi({ '/search': fixture('search-grouped') })
+    const { rerender } = renderHook(({ q }) => useSearchApi(q), { initialProps: { q: '' } })
+    for (const q of ['pi', 'pis', 'pisc', 'pisco', 'pisco s', 'pisco so', 'pisco sou', 'pisco sour']) {
+      rerender({ q })
+      await advance(300) // una tecla cada 300 ms: antes (250 ms) salía una búsqueda por tecla
+    }
+    await advance(400)
+    expect(asked(fetchMock)).toEqual(['pisco sour'])
+  })
+
   test('mientras carga se ven los resultados anteriores', async () => {
     stubApi({
       '/search': (req) => (req.query.get('q') === 'cerveza' ? reply('primera') : { slow: 500, body: reply('segunda') }),
     })
     const { result, rerender } = renderHook(({ q }) => useSearchApi(q), { initialProps: { q: 'cerveza' } })
-    await advance(250)
+    await advance(400)
     expect(result.current.data.groups[0].products[0].name).toBe('primera')
 
     rerender({ q: 'cerveza fria' })
     // Esperando la tecla y esperando la API: los de antes siguen, y se avisa que carga.
     expect(result.current).toMatchObject({ loading: true })
     expect(result.current.data.groups[0].products[0].name).toBe('primera')
-    await advance(250)
+    await advance(400)
     expect(result.current.loading).toBe(true)
     expect(result.current.data.groups[0].products[0].name).toBe('primera')
 
@@ -100,7 +129,7 @@ describe('useSearchApi', () => {
         online ? { vertical: req.query.get('vertical'), products: [], unmet: true, unmet_reason: 'nada' } : 'offline',
     })
     const { result } = renderHook(() => useSearchApi('cerveza', { vertical: 'licores' }))
-    await advance(250)
+    await advance(400)
     expect(result.current.error).toMatchObject({ kind: 'offline' })
     expect(new URL(fetchMock.mock.calls[0][0]).searchParams.get('vertical')).toBe('licores')
 

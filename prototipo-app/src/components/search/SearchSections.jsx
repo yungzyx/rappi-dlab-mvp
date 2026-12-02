@@ -127,7 +127,7 @@ export function SearchResults({
   onOpenFavor,
   agentOff = false,
 }) {
-  if (error) return <OfflineNotice onRetry={onRetry} />
+  if (error) return <OfflineNotice onRetry={onRetry} error={error} />
   if (!data)
     return loading ? (
       <p className="search-loading" role="status">

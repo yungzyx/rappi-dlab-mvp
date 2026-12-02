@@ -6,7 +6,6 @@ import { ConnectionNotices } from './components/shell/ProvenanceBanner.jsx'
 import { SourceSwitch } from './components/shell/SourceSwitch.jsx'
 import { Tabs } from './components/shell/Tabs.jsx'
 import {
-  API_URL,
   isDemoActive,
   LIVE_API,
   refreshSource,
@@ -15,6 +14,7 @@ import {
   SNAPSHOT_FROM_EXAMPLES,
   SNAPSHOT_INFO,
 } from './lib/api.js'
+import { SIDEBAR } from './lib/breakpoints.js'
 import { formatDate } from './lib/format.js'
 import { useFallbacks, usePrototypeOffline } from './lib/useAnalytics.js'
 import { useMediaQuery } from './lib/useMediaQuery.js'
@@ -98,7 +98,7 @@ const DemoTour = import.meta.env.MODE === 'panel-html' ? lazy(() => import('./de
 export default function App() {
   const [{ view, source, section }, setUrlState] = useUrlState(VIEWS)
   // La guía (src/tutorial/): el paso abierto o null (en /tutorial, el primero; tras recargar, el que estaba abierto).
-  const [guide, setGuide] = useTutorialStep()
+  const [guide, setGuide, guideControls] = useTutorialStep()
   const fallbacks = useFallbacks()
   const prototypeOffline = usePrototypeOffline()
   const [reloadKey, setReloadKey] = useState(0)
@@ -109,7 +109,7 @@ export default function App() {
   const anchor = useRef(null)
   const guideButton = useRef(null)
   // Desde 1200 px: barra lateral con la marca, la fuente y las vistas; más angosto, las vistas son una tira fija arriba.
-  const wide = useMediaQuery('(min-width: 1200px)')
+  const wide = useMediaQuery(SIDEBAR)
   const { View, label, tabs } = VIEWS.find((item) => item.id === view)
 
   /** Vuelve al comienzo del contenido (bajo lo que queda fijo arriba) si se está más abajo. */
@@ -198,17 +198,21 @@ export default function App() {
     setAnchorKey((key) => key + 1)
   }
 
-  /** "Guía": la empieza de nuevo. Nunca toca los datos: si "Ver cómo funciona" dejó eventos de ejemplo, vuelve a la foto. */
+  /**
+   * "Guía": la retoma en el paso donde la persona salió o, si la terminó (o ya está abierta), la empieza de nuevo. Nunca
+   * toca los datos: si "Ver cómo funciona" dejó eventos de ejemplo, vuelve a la foto.
+   */
   const openGuide = () => {
     if (guide === null && isDemoActive()) {
       setDemoResponses({})
       setReloadKey((key) => key + 1)
     }
-    setGuide(0)
+    guideControls.open()
   }
 
-  const closeGuide = () => {
-    setGuide(null)
+  /** Cierra la guía; `finished` (con "Terminar"): la próxima vez empieza de nuevo. */
+  const closeGuide = ({ finished = false } = {}) => {
+    guideControls.close({ finished })
     guideButton.current?.focus({ preventScroll: true })
   }
 
@@ -254,28 +258,25 @@ export default function App() {
           <div className="site-footer-inner">
             {SNAPSHOT_FROM_EXAMPLES ? (
               <p>
-                Definiciones de cada métrica: <span className="mono">docs/diseno-ia.md §5</span>. Respuestas de ejemplo
-                de los tests (src/fixtures), armadas el {formatDate(SNAPSHOT_INFO.fecha)}: no se grabaron desde una
-                base.
+                Las definiciones de las métricas están en sus botones de ayuda (?). Respuestas de ejemplo de los tests,
+                armadas el {formatDate(SNAPSHOT_INFO.fecha)}: no se grabaron desde una base.
               </p>
             ) : SNAPSHOT_INFO ? (
               // El archivo suelto no lleva la presentación ni habla con una API.
               <p>
-                Definiciones de cada métrica: <span className="mono">docs/diseno-ia.md §5</span>. Datos grabados el{' '}
-                {formatDate(SNAPSHOT_INFO.fecha)} desde la API de rappi-ia sobre una copia de la base (
-                {SNAPSHOT_INFO.base}).
+                Las definiciones de las métricas están en sus botones de ayuda (?). Datos grabados el{' '}
+                {formatDate(SNAPSHOT_INFO.fecha)} desde una copia de la base del prototipo.
               </p>
             ) : (
               <p>
-                Definiciones de cada métrica: <span className="mono">docs/diseno-ia.md §5</span>. Datos de la API de
-                rappi-ia en <span className="mono">{API_URL}</span>.{' '}
+                Las definiciones de las métricas están en sus botones de ayuda (?). Cifras consultadas en vivo.{' '}
                 <a href={`${import.meta.env.BASE_URL}presentacion.html`}>Presentación de la propuesta</a>.
               </p>
             )}
             <p>Prototipo dLab con Rappi · demo, no es un producto oficial de Rappi.</p>
             <p>
               Personas con id seudónimo; las listas por persona nunca muestran conceptos sensibles. Ninguna palanca se
-              escala sin un grupo de control (A/B con holdout).
+              escala sin compararla antes con un grupo de control que no la recibe.
             </p>
           </div>
         </footer>

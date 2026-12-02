@@ -6,7 +6,7 @@ import { OFFERS_WITHOUT_MOMENT } from '../../test/oldSynthetic.js'
 import { MochiView } from './MochiView.jsx'
 
 const NOT_EVIDENCE = 'Prototipo · no es evidencia'
-const OFFLINE = 'La API no responde: el uso del MVP solo se ve con la base viva.'
+const OFFLINE = 'No pudimos cargar las cifras en vivo, y lo que se hizo en el prototipo no tiene una copia guardada.'
 
 const cells = (row) =>
   within(row)
@@ -408,7 +408,7 @@ describe('MochiView', () => {
     await renderWithData(<App />)
 
     expect(within(await screen.findByRole('alert')).getByText(OFFLINE, { exact: false })).toBeTruthy()
-    expect(screen.getAllByText('Sin conexión con la API').length).toBeGreaterThan(1)
+    expect(screen.getAllByText('Sin conexión').length).toBeGreaterThan(1)
     expect(screen.queryByRole('table', { name: 'Ofertas del agente por momento' })).toBeNull()
     expect(screen.queryByText('Modo sin conexión (datos guardados):')).toBeNull() // no hay nada guardado que avisar
   })
@@ -418,7 +418,7 @@ describe('MochiView', () => {
     serveFixturesWith({ offers: synthetic }) // la API contesta "simulado" también a ?source=prototype
     await renderWithData(<MochiView source="prototype" />)
 
-    expect(screen.getAllByText('Sin conexión con la API').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Sin conexión').length).toBeGreaterThan(0)
     expect(screen.queryByRole('table', { name: 'Ofertas del agente por momento' })).toBeNull()
   })
 

@@ -201,7 +201,9 @@ describe('Las tres hipótesis', () => {
     serveFixturesWith(respond('synthetic', offersControl()))
     await renderWithData(<ExperimentsView source="synthetic" />)
 
-    expect(screen.getByText(/El grupo de control está apagado \(OFFERS_CONTROL_PCT en 0\)/)).toBeTruthy()
+    expect(
+      screen.getByText(/El grupo de control todavía está apagado: hoy todas las personas ven a Mochi/),
+    ).toBeTruthy()
     for (const name of [/Retención M\+1/, /Restaurantes → Turbo/, /Encontraste/]) {
       expect(within(card(name)).getByText('Sin grupo de control: describe, no mide un efecto')).toBeTruthy()
       expect(within(card(name)).queryByRole('table')).toBeNull()
@@ -221,6 +223,41 @@ describe('Las tres hipótesis', () => {
     expect(within(adoption).getByText('Lo tienen oculto').closest('div').textContent).toBe(
       'Lo tienen oculto—los datos simulados no lo registran',
     )
+  })
+
+  test('with a single person, the population figures say it in singular', async () => {
+    const one = {
+      ...POPULATION,
+      retencion_m1: { ...POPULATION.retencion_m1, personas: 1, pct: 100 },
+      rest_a_turbo: { ...POPULATION.rest_a_turbo, personas: 1, con_turbo: 1, pct: 100 },
+      encuesta: { respondidas: 1, si: 1, si_pct: 100 },
+      adopcion: { ...POPULATION.adopcion, personas: 1 },
+    }
+    serveFixturesWith(respond('prototype', offersControl({ poblacion: one })))
+    await renderWithData(<ExperimentsView source="prototype" />)
+
+    expect(card(/Retención M\+1/).textContent).toContain(
+      'de 1 persona que pidió en septiembre volvió a pedir en octubre',
+    )
+    expect(card(/Restaurantes → Turbo/).textContent).toContain('de 1 cliente de Restaurantes (28 días)')
+    expect(card(/Encontraste/).textContent).toContain('(de 1 respuesta)')
+    const adoption = screen.getByRole('heading', { name: 'Adopción y apagado' }).closest('section')
+    expect(within(adoption).getByText('Usaron a Mochi').closest('div').textContent).toContain(
+      'de 1 persona activa (30 días)',
+    )
+  })
+
+  test('the group tables count one person, client or answer in singular', async () => {
+    const experiment = offersControl({ people: [40, 35], controlPct: 10 })
+    experiment.frecuencia.variantes[1].personas_30d = 1
+    experiment.rest_a_turbo.variantes[1].personas = 1
+    experiment.encuesta.variantes[1].respondidas = 1
+    serveFixturesWith(respond('prototype', experiment))
+    await renderWithData(<ExperimentsView source="prototype" />)
+
+    expect(card(/Restaurantes → Turbo/).textContent).toMatch(/1 persona(?!s)/)
+    expect(card(/Restaurantes → Turbo/).textContent).toMatch(/1 cliente(?!s)/)
+    expect(card(/Encontraste/).textContent).toMatch(/1 respuesta(?!s)/)
   })
 
   test('with the prototype and no groups, adoption shows the hidden and silenced share of active people', async () => {

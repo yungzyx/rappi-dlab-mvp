@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { isBusy } from '../../api/client'
 import { emote } from '../../state/mochiMood'
 
 const MIN_TYPING_MS = 450
 const OFFLINE = 'Sin conexión'
+// La API llena (429 o 503): no es que no haya red, y en unos segundos se puede volver a pedir.
+const BUSY = 'Hay mucha gente probándome ahora. Toca "Reintentar" en unos segundos.'
 export const STOPPED = 'Listo, paré aquí.'
 
 let nextId = 1
@@ -92,13 +95,14 @@ export function useAgentConversation() {
   const cancelAnswer = () => pending.current?.abort()
 
   /**
-   * Cuando la API no contesta: "Sin conexión" y un botón que vuelve a pedir lo mismo, una sola vez (dos toques no
-   * encolan dos respuestas; si vuelve a fallar, el nuevo "Sin conexión" trae su propio botón).
+   * Cuando la API no contesta: "Sin conexión" (o, si `error` es un 429 o un 503, que hay mucha gente) y un botón que
+   * vuelve a pedir lo mismo, una sola vez (dos toques no encolan dos respuestas; si vuelve a fallar, el nuevo aviso trae
+   * su propio botón).
    */
-  const offline = (run) => {
+  const offline = (run, error) => {
     let used = false
     return {
-      text: OFFLINE,
+      text: isBusy(error) ? BUSY : OFFLINE,
       retry: () => {
         if (used) return
         used = true

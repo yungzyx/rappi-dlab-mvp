@@ -4,7 +4,15 @@ import { ErrorState, LoadingState } from '../../components/States.jsx'
 import { formatNumber } from '../../lib/format.js'
 import { plural, verticalLabel } from '../../lib/labels.js'
 import './judging.css'
-import { JUDGE_PATTERN, loadPairs, nextUnjudged, saveJudgment, shortcutLevel, VERDICTS } from './judging.js'
+import {
+  JUDGE_PATTERN,
+  loadPairs,
+  nextUnjudged,
+  READ_ONLY_MESSAGE,
+  saveJudgment,
+  shortcutLevel,
+  VERDICTS,
+} from './judging.js'
 
 // El rótulo se recuerda en este navegador (una comodidad: los juicios viven en la base, no aquí).
 const JUDGE_KEY = 'panel-juez-busqueda'
@@ -107,6 +115,7 @@ function Judging({ judge, onChangeJudge }) {
   const [index, setIndex] = useState(0)
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState(null)
+  const [readOnly, setReadOnly] = useState(false) // el sitio no guarda: se avisa una vez y no se sigue juzgando
   const [announcement, setAnnouncement] = useState('')
 
   useEffect(() => {
@@ -133,7 +142,7 @@ function Judging({ judge, onChangeJudge }) {
 
   const judgeCurrent = useCallback(
     async (level) => {
-      if (!pair || saving) return
+      if (!pair || saving || readOnly) return
       setSaving(true)
       setSaveError(null)
       try {
@@ -145,12 +154,13 @@ function Judging({ judge, onChangeJudge }) {
         const following = nextUnjudged(pairs, next, index + 1)
         if (following !== -1) setIndex(following)
       } catch (reason) {
-        setSaveError(`No se guardó: ${reason.message}`)
+        if (reason.readOnly) setReadOnly(true)
+        else setSaveError(`No se guardó: ${reason.message}`)
       } finally {
         setSaving(false)
       }
     },
-    [pair, saving, judge, judgments, pairs, index],
+    [pair, saving, readOnly, judge, judgments, pairs, index],
   )
 
   useEffect(() => {
@@ -197,8 +207,9 @@ function Judging({ judge, onChangeJudge }) {
       </div>
       {data.fuera_del_catalogo > 0 && (
         <p className="judge-note">
-          {formatNumber(data.fuera_del_catalogo)} de los {formatNumber(data.muestra)} pares de la muestra no se pueden
-          juzgar aquí: su producto no está en el catálogo de esta base.
+          {formatNumber(data.fuera_del_catalogo)} de los {formatNumber(data.muestra)} pares de la muestra{' '}
+          {data.fuera_del_catalogo === 1 ? 'no se puede' : 'no se pueden'} juzgar aquí: su producto no está en el
+          catálogo de esta base.
         </p>
       )}
       <p className="visually-hidden" role="status" aria-live="polite">
@@ -207,11 +218,12 @@ function Judging({ judge, onChangeJudge }) {
 
       {done && (
         <div className="state">
-          <strong>Juzgaste los {formatNumber(pairs.length)} pares.</strong>
+          <strong>
+            {pairs.length === 1 ? 'Juzgaste el único par.' : `Juzgaste los ${formatNumber(pairs.length)} pares.`}
+          </strong>
           <p>
-            El κ contra el juez por concepto sale con{' '}
-            <span className="mono">rappi-ia eval-human --desde-base --juez {judge}</span>. Puedes seguir revisando:
-            volver a juzgar un par reemplaza su juicio.
+            El equipo compara estos juicios con los del juez automático. Puedes seguir revisando: volver a juzgar un par
+            reemplaza su juicio.
           </p>
         </div>
       )}
@@ -224,6 +236,15 @@ function Judging({ judge, onChangeJudge }) {
               {current !== undefined && <> · lo juzgaste "{verdictLabel(current)}"</>}
             </p>
             <PairCard key={pair.id} pair={pair} />
+            {readOnly && (
+              <div className="state" role="alert">
+                <strong>{READ_ONLY_MESSAGE}</strong>
+                <p>
+                  Puedes recorrer los pares con "Anterior" y "Saltar", pero los botones quedan apagados: lo que marques
+                  no quedaría guardado.
+                </p>
+              </div>
+            )}
             <div className="judge-verdicts" role="group" aria-label="¿Sirve este resultado para esa búsqueda?">
               {VERDICTS.map((verdict) => (
                 <button
@@ -233,7 +254,7 @@ function Judging({ judge, onChangeJudge }) {
                   aria-pressed={current === verdict.level}
                   aria-keyshortcuts={String(verdict.level)}
                   aria-describedby={`judge-hint-${verdict.level}`}
-                  disabled={saving}
+                  disabled={saving || readOnly}
                   onClick={() => judgeCurrent(verdict.level)}
                 >
                   <span className="judge-verdict-label">{verdict.label}</span>
