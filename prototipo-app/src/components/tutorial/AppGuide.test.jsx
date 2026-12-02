@@ -106,6 +106,20 @@ describe('la guía de la app', () => {
     expect(screen.getByRole('dialog', { name: 'Arma un plan' })).toBeTruthy()
   })
 
+  test('cada paso dice qué tocar: "Lo hago yo" pliega la tarjeta sin abrir nada (el atajo queda aparte)', () => {
+    act(() => {
+      startGuide()
+      beginSteps()
+    })
+    renderGuide()
+    expect(screen.getByText(/Toca el buscador de arriba/)).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Probar "algo para el bajón"' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Lo hago yo' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(seen.current.isOpen).toBe(false)
+    expect(screen.getByRole('button', { name: /^Abrir la guía: paso 1 de 3/ })).toBeTruthy()
+  })
+
   test('plegada queda una pestañita con el paso; al tocarla vuelve la tarjeta', () => {
     act(() => {
       startGuide()

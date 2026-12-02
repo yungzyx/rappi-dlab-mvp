@@ -29,25 +29,27 @@ import './guide.css'
 const FIRST_SEARCH = 'algo para el bajón'
 const IDEAS = ['regalo para mi mamá', 'vino para un asado', 'once para 4', 'comida para mi perro']
 
+// Cada paso dice qué tocar y la persona lo hace sola ("Lo hago yo" pliega la tarjeta); `shortcut` es el atajo que lo
+// hace por ella, para quien no lo encuentra.
 const STEPS = {
   search: {
     title: `Pídele algo a ${AGENT_NAME}`,
-    text: `Toca el buscador de arriba y escribe como le hablarías a un amigo: "${FIRST_SEARCH}", "once para 4" o "regalo para mi mamá". ${AGENT_NAME} busca en todas las tiendas a la vez.`,
-    action: `Probar "${FIRST_SEARCH}"`,
+    text: `Toca el buscador de arriba y escribe como le hablarías a un amigo, por ejemplo "${FIRST_SEARCH}", "once para 4" o "regalo para mi mamá". ${AGENT_NAME} busca en todas las tiendas a la vez.`,
+    shortcut: `Probar "${FIRST_SEARCH}"`,
     done: `Le pediste algo a ${AGENT_NAME}.`,
   },
   plan: {
     title: 'Arma un plan',
-    text: `En la Home, en "¿Qué plan tienes hoy?", elige uno (un asado, la once, un carrete…). ${AGENT_NAME} arma el kit completo con productos de varias tiendas.`,
-    action: 'Llévame al plan',
+    text: `En la Home, baja hasta "¿Qué plan tienes hoy?" y elige uno (un asado, la once, un carrete…). ${AGENT_NAME} arma el kit con productos de varias tiendas.`,
+    shortcut: 'Muéstrame dónde',
     done: `${AGENT_NAME} te armó un plan.`,
   },
   order: {
     title: 'Pide y sigue tu pedido',
-    text: 'Agrega algo al carro (el kit del plan, por ejemplo) y paga. Es de mentira: no se cobra nada ni llega nada. Después verás el seguimiento del pedido.',
-    action: 'Ver mi carro',
-    actionEmpty: 'Ir al plan',
-    actionCheckout: 'Seguir con el pago',
+    text: 'Agrega el kit (o lo que quieras) al carro, toca el carro abajo y paga. Es de mentira: no se cobra ni llega nada. Al pagar verás el seguimiento del pedido.',
+    shortcut: 'Ver mi carro',
+    shortcutEmpty: 'Ir al plan',
+    checkout: 'Seguir con el pago',
     done: 'Ya sabes pedir y seguir un pedido.',
   },
 }
@@ -76,7 +78,9 @@ const INTRO = [
             <li key={id}>{STEPS[id].title}</li>
           ))}
         </ol>
-        <p className="guide-note">Toma unos 2 minutos y puedes saltar cualquier paso.</p>
+        <p className="guide-note">
+          Tú lo haces en la app y yo te digo qué tocar. Toma unos 2 minutos y puedes saltar cualquier paso.
+        </p>
       </>
     ),
   },
@@ -268,15 +272,13 @@ function GuideStep({ guide, step, goHome, screen }) {
     }, 350)
   }
 
+  // En el pago no hay atajo: la persona ya está donde termina el paso.
   const paying = shown === 'order' && screen === 'checkout'
-  const act = () => {
+  const shortcut = () => {
     setGuideOpen(false)
     if (shown === 'search') assistant.open({ suggest: FIRST_SEARCH })
-    else if (shown === 'plan') toPlan()
-    else if (paying)
-      return // ya está en el pago: solo se pliega
-    else if (cart.count > 0) openCartSheet()
-    else toPlan()
+    else if (shown === 'plan' || cart.count === 0) toPlan()
+    else openCartSheet()
   }
 
   const skip = (event) => {
@@ -353,10 +355,16 @@ function GuideStep({ guide, step, goHome, screen }) {
           <div aria-live="polite">
             <h2 id={titleId}>{copy.title}</h2>
             <p>{copy.text}</p>
+            <p className="guide-note">Cuando lo hagas, la guía sigue sola.</p>
             <div className="guide-actions">
-              <button type="button" className="guide-primary tap" data-autofocus onClick={act}>
-                {paying ? copy.actionCheckout : shown === 'order' && cart.count === 0 ? copy.actionEmpty : copy.action}
+              <button type="button" className="guide-primary tap" data-autofocus onClick={() => setGuideOpen(false)}>
+                {paying ? copy.checkout : 'Lo hago yo'}
               </button>
+              {!paying && (
+                <button type="button" className="guide-secondary tap" onClick={shortcut}>
+                  {shown === 'order' && cart.count === 0 ? copy.shortcutEmpty : copy.shortcut}
+                </button>
+              )}
               <button type="button" className="guide-text-button tap" onClick={skip}>
                 Saltar paso
               </button>

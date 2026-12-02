@@ -58,7 +58,8 @@
   line-height: 1.45;
 }
 
-.guide-intro .guide-note {
+.guide-intro .guide-note,
+.guide-card .guide-note {
   color: var(--ink-3);
   font-size: 14px;
 }
