@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Icon } from '../components/Icon.jsx'
 import { appTutorialHref, stepNote, STEPS } from './steps.js'
 import './tutorial.css'
@@ -24,11 +24,13 @@ export function PanelTutorial({ step, source, onStep, onClose }) {
   // dejaría de esperar a que cargue lo de arriba (la sección quedaría más abajo). Repetirlo al abrir con "Guía" no
   // cambia nada.
   const arrived = useRef(false)
+  const [ready, setReady] = useState(false)
   useEffect(() => {
     if (arrived.current) return undefined
     const frame = requestAnimationFrame(() => {
       arrived.current = true
       onStep(step)
+      setReady(true)
     })
     return () => cancelAnimationFrame(frame)
   }, [step, onStep])
@@ -60,7 +62,8 @@ export function PanelTutorial({ step, source, onStep, onClose }) {
     return () => document.removeEventListener('keydown', close, true)
   }, [onClose])
 
-  // Marca un momento la sección del paso (o, en el primero, el selector de la fuente).
+  // Marca un momento la sección del paso (o, en el primero, el selector de la fuente). Otra vez cuando la guía llega a su
+  // vista (`ready`): al retomarla tras recargar en otra vista, la sección todavía no estaba.
   useEffect(() => {
     const { section, highlight } = STEPS[step]
     const target = section ? document.getElementById(section)?.closest('section') : document.querySelector(highlight)
@@ -71,7 +74,7 @@ export function PanelTutorial({ step, source, onStep, onClose }) {
       clearTimeout(timer)
       target.classList.remove('tutorial-highlight')
     }
-  }, [step])
+  }, [step, ready])
 
   return (
     <div

@@ -169,12 +169,13 @@ export default function App() {
     const settle = () => {
       if (pending.focus && document.activeElement !== target) return
       const now = position()
-      still = now === last && !main.current?.querySelector('.state--loading') ? still + 1 : 0
+      // Con tolerancia: la posición puede traer decimales que no coinciden exactos de un cuadro a otro.
+      still = Math.abs(now - last) < 1 && !main.current?.querySelector('.state--loading') ? still + 1 : 0
       last = now
       if (still < 6 && frames < 120) {
         frames += 1
         frame = requestAnimationFrame(settle)
-      } else if (now !== start) target.scrollIntoView?.({ block: 'start' })
+      } else if (Math.abs(now - start) >= 1) target.scrollIntoView?.({ block: 'start' })
     }
     frame = requestAnimationFrame(settle)
     return () => cancelAnimationFrame(frame)

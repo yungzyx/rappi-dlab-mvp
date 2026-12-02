@@ -29,7 +29,7 @@ describe('STEPS', () => {
       const text = [step.title, ...step.text, stepNote(step, 'synthetic'), stepNote(step, 'prototype') ?? ''].join(' ')
       expect(text, step.id).not.toMatch(/[«»“”]/)
     }
-    expect(stepNote(STEPS[1], 'prototype')).toBeNull()
+    expect(stepNote(STEPS[1], 'prototype')).toMatch(/no es evidencia/i)
     expect(
       stepNote(
         STEPS.find((step) => step.id === 'venta-cruzada'),
@@ -58,9 +58,11 @@ describe('the guide address', () => {
   })
 
   test('"Probar la app" goes to /tutorial on the same site, and is not offered when opened as a file', () => {
-    expect(appTutorialHref({ protocol: 'https:' })).toBe('/tutorial')
-    expect(appTutorialHref({ protocol: 'http:' })).toBe('/tutorial')
-    expect(appTutorialHref({ protocol: 'file:' })).toBeNull()
+    expect(appTutorialHref({ protocol: 'https:' }, '/panel/')).toBe('/tutorial')
+    expect(appTutorialHref({ protocol: 'http:' }, '/panel/')).toBe('/tutorial')
+    expect(appTutorialHref({ protocol: 'file:' }, './')).toBeNull()
+    // Con el panel en la raíz (desarrollo), /tutorial sería la guía del panel
+    expect(appTutorialHref({ protocol: 'http:' }, '/')).toBeNull()
   })
 })
 

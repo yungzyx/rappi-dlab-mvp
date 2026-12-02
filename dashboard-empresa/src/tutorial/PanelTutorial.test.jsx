@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, within } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest'
 import App from '../App.jsx'
 import { renderWithData, resetApi, serveFixtures } from '../test/fixtureApi.js'
 import { STEPS } from './steps.js'
@@ -45,6 +45,8 @@ describe('la guía del panel', () => {
   })
 
   test('each step opens its view and section without taking the focus from the card; the last one shows the prototype', async () => {
+    vi.stubEnv('BASE_URL', '/panel/') // como en producción: el panel bajo /panel/ y la app en la raíz
+    onTestFinished(() => vi.unstubAllEnvs())
     window.history.replaceState(null, '', '/tutorial')
     await renderWithData(<App />)
     const advance = within(guide()).getByRole('button', { name: 'Empezar' })

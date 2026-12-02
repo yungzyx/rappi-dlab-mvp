@@ -6,14 +6,18 @@ import { AGENT_NAME } from '../lib/agentName.js'
 import { SNAPSHOT_FROM_EXAMPLES, SNAPSHOT_INFO } from '../lib/api.js'
 import { formatDate } from '../lib/format.js'
 
-// Con "Simulados" a la vista, la tarjeta lo recuerda siempre (`notes`: la nota de cada fuente; sin `notes`, esta).
+// La tarjeta recuerda siempre qué tan lejos están las cifras de ser evidencia (`notes` de un paso cambia la de una
+// fuente). "Prototipo" es el uso del MVP, pocas personas; en el HTML armado con los ejemplos de los tests, ni eso.
 const SIMULATED = 'Con "Simulados", estas cifras son de ejemplo: no son evidencia.'
-const DEFAULT_NOTES = { synthetic: SIMULATED }
+const PROTOTYPE_NOTE = SNAPSHOT_FROM_EXAMPLES
+  ? 'Con "Prototipo", en este archivo son respuestas de ejemplo de los tests: no son evidencia.'
+  : 'Con "Prototipo", es el uso del MVP: pocas personas, no clientes reales. No es evidencia.'
+const DEFAULT_NOTES = { synthetic: SIMULATED, prototype: PROTOTYPE_NOTE }
 
 // Qué trae "Prototipo": en el HTML armado con los ejemplos de los tests no es uso real.
 const PROTOTYPE = SNAPSHOT_FROM_EXAMPLES
   ? '"Prototipo", respuestas de ejemplo de los tests'
-  : '"Prototipo", el uso real de la app de demostración'
+  : '"Prototipo", el uso de la app de demostración (pocas personas)'
 
 // El último paso, verdadero con la API en vivo y en la foto grabada del HTML suelto.
 const PROTOTYPE_NOW = SNAPSHOT_FROM_EXAMPLES
@@ -38,7 +42,7 @@ export const STEPS = [
     title: 'Qué cambió y cómo va',
     text: [
       '"Qué cambió" junta hasta 4 movimientos, lo más urgente primero.',
-      'Debajo, "Cómo va" compara 5 indicadores de la última semana completa con la de hace 4 semanas.',
+      'Debajo, "Cómo va": 3 indicadores de la última semana completa comparados con la de hace 4 semanas, y la frecuencia y quienes piden en 2 o más verticales, de 30 y 60 días.',
     ],
     view: 'resumen',
     section: 'que-cambio',
@@ -48,7 +52,7 @@ export const STEPS = [
     title: 'Qué decidir',
     text: [
       `Cuatro preguntas: dónde está la venta cruzada, a quién estamos perdiendo, si funciona lo que ofrece ${AGENT_NAME} y qué buscan sin encontrar.`,
-      'Cada una trae su cifra y un enlace a su detalle.',
+      `Cada una trae lo que dicen los datos y un enlace a su detalle (con "Simulados", la de ${AGENT_NAME} va sin cifra a propósito: ahí la aceptación es un supuesto).`,
     ],
     view: 'resumen',
     section: 'que-decidir',
@@ -84,7 +88,7 @@ export const STEPS = [
     title: 'Qué buscan y no encuentran',
     text: [
       `Búsquedas y preguntas a ${AGENT_NAME} sin resultado: qué falta, en qué vertical y para cuántas personas.`,
-      'Nunca muestra el texto que escribió la persona.',
+      'Lo buscado sin un concepto reconocido se ve tal cual solo si lo escribieron 5 o más personas; nunca un concepto sensible.',
     ],
     view: 'mochi',
     section: 'busquedas',
@@ -109,7 +113,7 @@ export const STEPS = [
 ]
 
 /** La nota de un paso con la fuente `source` a la vista, o null. */
-export const stepNote = (step, source) => (step.notes ?? DEFAULT_NOTES)[source] ?? null
+export const stepNote = (step, source) => ({ ...DEFAULT_NOTES, ...step.notes })[source] ?? null
 
 /** Si la dirección es la de la guía: termina en /tutorial (o /tutorial/), p. ej. /panel/tutorial. */
 export const isTutorialPath = (pathname) => /\/tutorial\/?$/.test(pathname)
@@ -118,7 +122,9 @@ export const isTutorialPath = (pathname) => /\/tutorial\/?$/.test(pathname)
 export const withoutTutorial = ({ pathname, search, hash }) => `${pathname.replace(/tutorial\/?$/, '')}${search}${hash}`
 
 /**
- * "Probar la app": /tutorial en el mismo sitio (la app vive en la raíz). Solo servido por http(s): abierto como archivo
- * (el HTML suelto, file://) no hay app a la que ir y no se muestra.
+ * "Probar la app": /tutorial en el mismo sitio, donde la app vive en la raíz y el panel bajo /panel/ (`base`, la base del
+ * armado). Abierto como archivo (el HTML suelto, file://) no hay app a la que ir; con el panel en la raíz (en desarrollo,
+ * `make mvp`), /tutorial sería la guía del propio panel: en los dos casos no se muestra.
  */
-export const appTutorialHref = ({ protocol }) => (protocol === 'http:' || protocol === 'https:' ? '/tutorial' : null)
+export const appTutorialHref = ({ protocol }, base = import.meta.env.BASE_URL) =>
+  (protocol === 'http:' || protocol === 'https:') && base !== '/' && base !== './' ? '/tutorial' : null
