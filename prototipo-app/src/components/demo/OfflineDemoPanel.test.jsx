@@ -115,14 +115,18 @@ describe('"Panel de la demo" y la guía', () => {
 
   test('en "Rappi hoy" la guía no se muestra: el botón tampoco se esconde', async () => {
     localStorage.setItem('rappi-proto-demo-mode', 'actual')
-    act(() => startGuide())
-    await act(async () => {
-      render(
-        <DemoProvider>
-          <OfflineDemoPanel />
-        </DemoProvider>,
-      )
-    })
-    expect(panel().classList).not.toContain('is-under-guide')
+    try {
+      act(() => startGuide())
+      await act(async () => {
+        render(
+          <DemoProvider>
+            <OfflineDemoPanel />
+          </DemoProvider>,
+        )
+      })
+      expect(panel().classList).not.toContain('is-under-guide')
+    } finally {
+      localStorage.removeItem('rappi-proto-demo-mode')
+    }
   })
 })

@@ -121,6 +121,23 @@ describe('la guía de la app', () => {
     expect(screen.getByRole('button', { name: /^Abrir la guía: paso 1 de 3/ })).toBeTruthy()
   })
 
+  test('mientras el paso 1 señala el buscador, arrastrar fuera de la tarjeta no desplaza la Home; plegada, sí', () => {
+    act(() => {
+      startGuide()
+      beginSteps()
+    })
+    renderGuide()
+    const drag = (target) => {
+      const event = new Event('touchmove', { bubbles: true, cancelable: true })
+      target.dispatchEvent(event)
+      return event.defaultPrevented
+    }
+    expect(drag(document.body)).toBe(true)
+    expect(drag(screen.getByRole('dialog', { name: 'Pídele algo a Mochi' }).querySelector('p'))).toBe(false)
+    fireEvent.click(screen.getByRole('button', { name: 'Lo hago yo' }))
+    expect(drag(document.body)).toBe(false)
+  })
+
   test('plegada queda una pestañita con el paso; al tocarla vuelve la tarjeta', () => {
     act(() => {
       startGuide()

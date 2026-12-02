@@ -274,15 +274,27 @@ function GuideStep({ guide, step, goHome, screen }) {
 
   const shown = guide.celebrate ?? step
   // "Toca el buscador de arriba": mientras la tarjeta lo pide, ella y el velo empiezan bajo el buscador, que queda a la
-  // vista y se puede tocar. Se vuelve a medir si cambia el tamaño de la pantalla (girar el teléfono).
+  // vista y se puede tocar. Se vuelve a medir si cambia el tamaño de la pantalla (girar el teléfono). Arrastrar lo que
+  // queda a la vista (la dirección, el buscador) no desplaza la Home: el buscador se iría y el velo se quedaría; la
+  // tarjeta sí se desplaza por dentro (en horizontal no cabe entera).
   const asksForSearch = open && !guide.celebrate && shown === 'search'
   const [below, setBelow] = useState(null)
   useLayoutEffect(() => {
     const measure = () => setBelow(asksForSearch ? searchBarBottom(ref.current) : null)
     measure()
     if (!asksForSearch) return undefined
+    const hold = (event) => {
+      if (!ref.current?.contains(event.target)) event.preventDefault()
+    }
+    const options = { passive: false, capture: true }
     window.addEventListener('resize', measure)
-    return () => window.removeEventListener('resize', measure)
+    document.addEventListener('touchmove', hold, options)
+    document.addEventListener('wheel', hold, options)
+    return () => {
+      window.removeEventListener('resize', measure)
+      document.removeEventListener('touchmove', hold, options)
+      document.removeEventListener('wheel', hold, options)
+    }
   }, [asksForSearch, screen])
 
   if (!shown) return null
