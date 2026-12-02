@@ -147,10 +147,15 @@ def is_same_origin(origin: str, host: str | None) -> bool:
 NO_LIMIT_HOSTS = () if config.API_PRODUCTION else ("127.0.0.1", "::1")
 
 # La caché del panel, la más interna: un acierto no espera el cupo ni pide conexión, pero pasa igual por el tope por IP,
-# CORS y el log. Mira `ANALYTICS` al llegar cada petición (está definido más abajo).
-ANALYTICS_CACHE = AnalyticsCache(config.API_ANALYTICS_CACHE_S)
+# CORS y el log. Mira `ANALYTICS` al llegar cada petición (está definido más abajo). En frío, espera a quien calcula lo
+# mismo que el panel espera su cupo. "at-risk" no se guarda: son ids seudónimos, como los de una audiencia, y tras
+# "Borrar mis datos" seguirían ahí.
+ANALYTICS_CACHE = AnalyticsCache(config.API_ANALYTICS_CACHE_S, wait_s=config.API_TIMEOUT_ANALYTICS_MS / 1000)
+NOT_CACHED = frozenset({"at-risk"})
 app.add_middleware(
-    CachedAnalytics, cache=ANALYTICS_CACHE, cacheable=lambda name: name == "catalog" or name in ANALYTICS
+    CachedAnalytics,
+    cache=ANALYTICS_CACHE,
+    cacheable=lambda name: name == "catalog" or (name in ANALYTICS and name not in NOT_CACHED),
 )
 # Dentro de CORS (se agregan antes: el último queda por fuera), así un 413 o un 429 lleva sus cabeceras y la app lo lee.
 app.add_middleware(MaxBodySize, max_bytes=config.API_MAX_BODY_BYTES)
