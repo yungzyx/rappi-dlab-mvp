@@ -9,7 +9,12 @@
   color: var(--surface);
   font-size: 14px;
   font-weight: 500;
-  white-space: nowrap;
+  /* Un aviso largo usa varias líneas, siempre dentro de la pantalla */
+  width: max-content;
+  max-width: calc(100% - 32px);
+  text-align: center;
+  line-height: 1.35;
+  text-wrap: balance;
   pointer-events: none;
   opacity: 0;
   transform: translate(-50%, 8px);

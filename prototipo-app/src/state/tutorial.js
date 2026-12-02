@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { resetDemoMode } from './DemoContext'
 import { tabStore } from './storage'
 
 // La guía de la app (`/tutorial`, el QR de la presentación, o Cuenta → "Ver la guía"): una bienvenida y tres pasos que
@@ -110,7 +111,8 @@ export function observeGuideEvent(event) {
 const TUTORIAL_PATH = /\/tutorial\/?$/
 
 /**
- * El QR de la presentación abre `/tutorial`: empieza la guía y deja la dirección en la Home (`/#/home`), para que una
+ * El QR de la presentación abre `/tutorial`: empieza la guía, deja la app en el prototipo final (la guía es de Mochi: un
+ * "Modo demo" que quedó en "Rappi hoy" la escondería) y deja la dirección en la Home (`/#/home`), para que una
  * recarga no la vuelva a empezar. La demo sin conexión (un archivo, sin rutas) la abre con `#/tutorial`. Se llama antes
  * de montar la app. Devuelve si la empezó.
  */
@@ -118,6 +120,7 @@ export function startGuideFromUrl(location = window.location, history = window.h
   const byPath = TUTORIAL_PATH.test(location.pathname)
   if (!byPath && location.hash !== '#/tutorial') return false
   startGuide()
+  resetDemoMode()
   const path = byPath ? location.pathname.replace(TUTORIAL_PATH, '/') : location.pathname
   history.replaceState(null, '', `${path}${location.search}#/home`)
   return true

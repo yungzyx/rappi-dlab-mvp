@@ -78,10 +78,11 @@ describe('la guía de la app', () => {
     expect(screen.getByText('Paso 1 de 3')).toBeTruthy()
   })
 
-  test('"Saltar" antes de leer el aviso sale de la guía sin darlo por leído', () => {
+  test('"Saltar la guía" antes de leer el aviso sale de la guía sin darlo por leído', () => {
     act(() => startGuide())
     renderGuide()
-    fireEvent.click(screen.getByRole('button', { name: 'Saltar' }))
+    expect(screen.queryByRole('button', { name: 'Saltar' })).toBeNull() // dice que termina la guía entera
+    fireEvent.click(screen.getByRole('button', { name: 'Saltar la guía' }))
     expect(guide()).toBeNull()
     expect(localStorage.getItem('rappi-proto-privacy-seen')).toBeNull()
   })
@@ -165,9 +166,58 @@ describe('la guía de la app', () => {
     })
     renderGuide({ screen: 'checkout' })
     fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Seguir con el pago' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Seguir con el pedido' }))
     expect(screen.queryByRole('dialog')).toBeNull()
-    expect(screen.getByRole('button', { name: /^Abrir la guía: paso 3 de 3/ })).toBeTruthy()
+    // Corrida a la derecha: al centro quedaba pegada al título "Tu pedido"
+    expect(screen.getByRole('button', { name: /^Abrir la guía: paso 3 de 3/ }).classList).toContain('is-right')
+  })
+
+  test('el paso del pedido nombra los botones de la app ("Ir a pagar", "Hacer pedido"), no "paga"', () => {
+    act(() => {
+      startGuide()
+      beginSteps()
+      completeStep('search')
+      completeStep('plan')
+    })
+    renderGuide()
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
+    const card = screen.getByRole('dialog', { name: 'Pide y sigue tu pedido' })
+    expect(card.textContent).toContain('"Hacer pedido"')
+    expect(card.textContent).toContain('"Ir a pagar"')
+    expect(card.textContent).not.toMatch(/\bpaga\b/)
+    fireEvent.click(screen.getByRole('button', { name: 'Lo hago yo' }))
+    expect(screen.getByRole('button', { name: /^Abrir la guía: paso 3 de 3/ }).classList).not.toContain('is-right')
+  })
+
+  test('si saltó los tres pasos, el final no lo felicita por lo que no hizo', () => {
+    act(() => {
+      startGuide()
+      beginSteps()
+    })
+    renderGuide()
+    act(() => {
+      skipStep()
+      skipStep()
+      skipStep()
+    })
+    expect(screen.queryByRole('dialog', { name: /Ya sabes usar/ })).toBeNull()
+    expect(screen.getByRole('dialog', { name: 'Cuando quieras, pídele algo a Mochi' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'vino para un asado' })).toBeTruthy()
+  })
+
+  test('si saltó los primeros y cumplió el último, no dice que hizo todos los pasos', () => {
+    act(() => {
+      startGuide()
+      beginSteps()
+      skipStep()
+      skipStep()
+      completeStep('order')
+    })
+    renderGuide()
+    expect(screen.getByText('Era el último paso.')).toBeTruthy()
+    expect(screen.queryByText('Ya hiciste todos los pasos.')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Terminar' }))
+    expect(screen.getByRole('dialog', { name: 'Cuando quieras, pídele algo a Mochi' })).toBeTruthy()
   })
 
   test('llegar al seguimiento cumple el pedido; al terminar, el final con ideas y "Explorar la app" la cierra', () => {
@@ -185,7 +235,8 @@ describe('la guía de la app', () => {
     view.at('tracking')
     expect(screen.getByRole('dialog', { name: '¡Bien! Ya sabes pedir y seguir un pedido.' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Terminar' }))
-    expect(screen.getByRole('dialog', { name: '¡Listo! Ya sabes usar a Mochi' })).toBeTruthy()
+    // Saltó dos pasos: el final no lo felicita
+    expect(screen.getByRole('dialog', { name: 'Cuando quieras, pídele algo a Mochi' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'vino para un asado' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Explorar la app' }))
     expect(guide()).toBeNull()
@@ -201,6 +252,7 @@ describe('la guía de la app', () => {
     })
     renderGuide()
     fireEvent.click(screen.getByRole('button', { name: 'Terminar' }))
+    expect(screen.getByRole('dialog', { name: '¡Listo! Ya sabes usar a Mochi' })).toBeTruthy() // hizo los tres
     fireEvent.click(screen.getByRole('button', { name: 'regalo para mi mamá' }))
     expect(guide()).toBeNull()
     expect(seen.current.session.suggest).toBe('regalo para mi mamá')

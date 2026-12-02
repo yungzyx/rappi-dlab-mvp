@@ -76,11 +76,16 @@
 }
 
 /* En el teléfono: abajo a la izquierda, para no tapar la barra de estado */
-@media (max-width: 500px) {
+@media (max-width: 500px), (max-height: 500px) and (pointer: coarse) {
   .offline-demo {
     top: auto;
     bottom: 12px;
     left: 12px;
     flex-direction: column-reverse;
+  }
+
+  /* Abajo a la izquierda tapa los botones de la guía: se esconde mientras su tarjeta está abierta */
+  .offline-demo.is-under-guide {
+    display: none;
   }
 }

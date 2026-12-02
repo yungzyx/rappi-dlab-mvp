@@ -67,9 +67,11 @@ img {
 
 /*
  * Teléfono real: la app ocupa toda la pantalla y la franja de la barra de estado falsa queda fuera
- * (el sistema ya muestra la suya). El resto conserva las posiciones medidas en las capturas.
+ * (el sistema ya muestra la suya). El resto conserva las posiciones medidas en las capturas. Un teléfono en horizontal
+ * (bajo y táctil) también: con el marco se vería achicado e ilegible. La misma condición va en demo-toggle.css y
+ * demo/offline-demo-panel.css.
  */
-@media (max-width: 500px) {
+@media (max-width: 500px), (max-height: 500px) and (pointer: coarse) {
   body {
     background: var(--surface);
   }

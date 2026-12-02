@@ -212,6 +212,16 @@
   animation: guide-drop var(--duration-normal) var(--ease-out);
 }
 
+/* El primer paso pide tocar el buscador de la Home: la tarjeta y el velo empiezan bajo él (AppGuide lo mide) */
+.guide-scrim.is-below-search {
+  top: var(--guide-below);
+}
+
+.guide-card.is-below-search {
+  top: calc(var(--guide-below) + 10px);
+  max-height: calc(100% - var(--guide-below) - 22px);
+}
+
 .guide-card-top {
   display: flex;
   align-items: center;
@@ -274,6 +284,7 @@
   position: absolute;
   top: calc(var(--status-zone) + env(safe-area-inset-top, 0px));
   /* Un poco a la derecha del centro: a la izquierda quedan la dirección de la Home y los títulos */
+  --handle-x: -50%;
   left: calc(50% + 44px);
   z-index: var(--z-guide);
   display: inline-flex;
@@ -287,8 +298,15 @@
   font-size: 13px;
   font-weight: 800;
   box-shadow: 0 6px 16px rgba(190, 59, 31, 0.35);
-  translate: -50% 0;
+  translate: var(--handle-x) 0;
   animation: guide-hang var(--duration-normal) var(--ease-out);
+}
+
+/* En el pago, contra el borde derecho: al centro quedaba pegada al título "Tu pedido" (en el iPhone SE) */
+.guide-handle.is-right {
+  --handle-x: 0;
+  left: auto;
+  right: 16px;
 }
 
 /* El área que se puede tocar llega a 44 px aunque la pestaña sea más baja */
@@ -300,6 +318,13 @@
 
 .guide-handle .mascot {
   flex: none;
+}
+
+/* Teléfono en horizontal: sin la mascota grande, los botones de la bienvenida y del final caben sin desplazarse */
+@media (max-height: 500px) {
+  .guide-intro-mascot {
+    display: none;
+  }
 }
 
 @keyframes guide-fade {
@@ -324,7 +349,7 @@
 
 @keyframes guide-hang {
   from {
-    translate: -50% -100%;
+    translate: var(--handle-x) -100%;
   }
 }
 
