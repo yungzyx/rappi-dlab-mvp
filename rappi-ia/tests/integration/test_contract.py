@@ -514,6 +514,24 @@ def test_panel_examples_are_up_to_date(client, db, name, source):
         build_motor(db, source)
         db.execute("UPDATE layer_runs SET finished_at = '2026-10-04 12:00+00' WHERE layer = 'motor'")  # la fecha varía
         db.commit()
+    if name == "experimentos" and source == "prototype":
+        # La retención M+1 es la del último mes completo antes del último evento: con el recorrido de hoy y pedidos
+        # fechados desde hoy, el mes cambia con la fecha. Todo se mide desde el último evento, así que correr las horas
+        # del prototipo para que el último caiga el 02-10-2026 deja la misma respuesta cualquier día (con días de
+        # margen: el pedido de hace 34 días queda a fines de agosto y los de hace 27 y 20, en septiembre).
+        db.execute(
+            """WITH shift AS (
+                   SELECT timestamptz '2026-10-02 12:00 America/Santiago' - max(ts) AS by
+                   FROM app_events WHERE source = 'prototype'
+               ),
+               orders AS (UPDATE app_orders SET ts = ts + (SELECT by FROM shift) WHERE source = 'prototype'),
+               assigned AS (
+                   UPDATE experiment_assignments SET assigned_at = assigned_at + (SELECT by FROM shift)
+                   WHERE user_id IN (SELECT user_id FROM app_events WHERE source = 'prototype')
+               )
+               UPDATE app_events SET ts = ts + (SELECT by FROM shift) WHERE source = 'prototype'"""
+        )
+        db.commit()
     if name == "guardias":  # el contador de las guardias guarda el día de hoy
         db.execute("UPDATE guard_blocks SET day = '2026-10-04'")
         db.commit()
