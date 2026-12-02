@@ -139,7 +139,7 @@ export default function AccountScreen({ onBack, push }) {
               className="account-order tap"
               onClick={() => push('tracking', { orderId: order.id })}
             >
-              <Img src={order.items[0]?.img} className="account-order-photo" />
+              <Img src={order.items[0]?.img} className="account-order-photo" size={31} />
               <span>
                 <strong>{order.stores.join(', ') || 'Tu pedido'}</strong>
                 <span>

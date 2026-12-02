@@ -159,8 +159,9 @@ app.add_middleware(
     allow_origin_regex=CORS_ORIGIN_REGEX,
     allow_methods=["GET", "POST", "PUT", "DELETE"],  # PUT: "Mis preferencias" y "Pedir por mí"
     allow_headers=["content-type", identity.TOKEN_HEADER.lower()],
-    # La app las lee en otro puerto (en local; en producción es el mismo origen).
-    expose_headers=[WITHHELD_HEADER, AGENT_WITHHELD_HEADER],
+    # La app las lee en otro puerto (en local; en producción es el mismo origen). Con Retry-After, un 429 o un 503 de la
+    # API llena dice cuánto esperar antes de volver a preguntar.
+    expose_headers=[WITHHELD_HEADER, AGENT_WITHHELD_HEADER, "Retry-After"],
 )
 app.add_middleware(AccessLog)  # el más externo: también los 413 y 429 llevan su id y su línea
 
@@ -192,7 +193,8 @@ async def no_free_connection(request: Request, exc: PoolTimeout) -> JSONResponse
 
 @app.exception_handler(OperationalError)
 async def database_unavailable(request: Request, exc: OperationalError) -> JSONResponse:
-    """Postgres caído o sin respuesta: un 503 claro y rápido (la app muestra "Sin conexión"), no un 500."""
+    """Postgres caído o sin respuesta: un 503 claro y rápido, no un 500. Va sin Retry-After: la app muestra "Sin
+    conexión", no que la API está llena."""
     log.error("Base de datos no disponible: %s", exc)
     content = {"ok": False, "motivos": ["base"]} if _is_health(request) else {"detail": "Base de datos no disponible"}
     return JSONResponse(status_code=503, content=content)
@@ -424,7 +426,8 @@ def _count_documents(conn: Connection) -> int:
 def health(conn: Connection = Depends(get_conn), svc: Services = Depends(get_services)):
     """Readiness: 200 si la API puede atender (`ok`, documentos y capacidades), o 503 con `motivos`, códigos de lo que
     falta (`base`, `saturada`, `sin_documentos`, `migraciones_pendientes`, `busqueda_semantica`): nunca texto de una
-    excepción ni rutas. La app lo cuenta como "sin conexión"."""
+    excepción ni rutas. La app lo cuenta como "sin conexión", salvo `saturada` (con Retry-After), que es la API llena:
+    "Hay mucha gente probando…"."""
     documents = _count_documents(conn)
     reasons = []
     if pending_migrations(conn):

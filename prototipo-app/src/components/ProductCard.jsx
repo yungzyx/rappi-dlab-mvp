@@ -85,7 +85,7 @@ export function ProductCard({ product, onOpenStore, impression = false, showStor
         {...askProps}
       >
         <span className={product.partial ? 'product-media is-partial' : 'product-media'}>
-          <Img src={product.img} draggable="false" />
+          <Img src={product.img} size={139} draggable="false" />
           {product.ageRestricted && (
             <span className="product-age" aria-label="Solo mayores de 18">
               +18
@@ -109,7 +109,7 @@ export function ProductCard({ product, onOpenStore, impression = false, showStor
 
 /** Logo de la tienda: imagen recortada o, si no hay, un círculo con la inicial (`storeBadge`; sin nombre, vacío). */
 export function StoreLogo({ item }) {
-  if (item.storeLogo) return <Img src={item.storeLogo} />
+  if (item.storeLogo) return <Img src={item.storeLogo} size={26} />
   return (
     <span className="store-badge" style={{ background: item.storeBadge ?? '#8b8b8b' }}>
       {item.store?.charAt(0)}

@@ -65,7 +65,7 @@ export default function OrdersScreen({ back, push, reset }) {
                   className="orders-row tap"
                   onClick={() => push('tracking', { orderId: order.id })}
                 >
-                  <Img src={order.items[0]?.img} />
+                  <Img src={order.items[0]?.img} size={52} />
                   <span className="orders-row-text">
                     <strong>{order.stores.join(', ') || 'Tu pedido'}</strong>
                     <span>

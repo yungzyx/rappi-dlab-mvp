@@ -73,7 +73,7 @@ export default function VerticalScreen({ back, push, params }) {
         <CategoryGrid rows={vertical.categoryRows} scrollable={vertical.scrollCategories} onOpen={openCategory} />
       )}
 
-      {stores.error && stores.error.status !== 404 && <OfflineNotice onRetry={retry} />}
+      {stores.error && stores.error.status !== 404 && <OfflineNotice onRetry={retry} error={stores.error} />}
       {(stores.error?.status === 404 || stores.data?.stores.length === 0) && (
         <p className="vertical-empty">Todavía no hay tiendas de esta categoría en el catálogo.</p>
       )}
@@ -157,7 +157,7 @@ function StoreSection({ stores, onOpen, onMore }) {
             className="vertical-store tap"
             onClick={() => onOpen(store)}
           >
-            <Img src={store.img} className="vertical-store-logo" />
+            <Img src={store.img} className="vertical-store-logo" size={52} />
             <span className="vertical-store-text">
               <span className="vertical-store-name">
                 <strong>{store.name}</strong>

@@ -63,7 +63,7 @@ describe('SearchScreen', () => {
   }
   const type = async (input, text) => {
     fireEvent.change(input, { target: { value: text } })
-    await advance(250)
+    await advance(400)
   }
 
   test('el campo tiene nombre para un lector de pantalla (no solo el placeholder), también en una vertical', () => {
@@ -139,7 +139,7 @@ describe('SearchScreen', () => {
     expect(screen.getByText('Entre las personas simuladas de la demo.')).toBeTruthy()
     expect(screen.queryByRole('heading', { name: 'Ideas para buscar' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'papas fritas' }))
-    await advance(250)
+    await advance(400)
     expect(searches()).toEqual([
       expect.objectContaining({
         query: 'papas fritas',
@@ -368,7 +368,7 @@ describe('SearchScreen', () => {
   test('una idea para buscar se registra como sugerencia', async () => {
     setup()
     fireEvent.click(screen.getByRole('button', { name: 'Sushi' }))
-    await advance(250)
+    await advance(400)
     expect(searches()).toEqual([
       expect.objectContaining({ query: 'Sushi', payload: expect.objectContaining({ fuente: 'sugerencia' }) }),
     ])
@@ -394,7 +394,7 @@ describe('SearchScreen', () => {
     fireEvent.change(input, { target: { value: 'cerveza' } })
     fireEvent.keyDown(input, { key: 'Enter' })
     expect(searches()).toEqual([])
-    await advance(250) // sale la consulta
+    await advance(400) // sale la consulta
     expect(searches()).toEqual([])
     await advance(400) // llega la respuesta
     expect(searches()).toEqual([expect.objectContaining({ query: 'cerveza', results: 4, unmet: false })])
@@ -430,7 +430,7 @@ describe('SearchScreen', () => {
   test('tocar una búsqueda sugerida cuenta como buscarla', async () => {
     setup()
     fireEvent.click(screen.getByText('Pizza'))
-    await advance(250)
+    await advance(400)
     expect(searches()).toEqual([expect.objectContaining({ query: 'Pizza', modality: 'texto' })])
   })
 

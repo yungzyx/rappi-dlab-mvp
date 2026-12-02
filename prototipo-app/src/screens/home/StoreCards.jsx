@@ -48,7 +48,7 @@ export function StoreTile({ store, onClick, impression = false }) {
       onClick={onClick}
       ref={impression ? watch(store, storeItem(store)) : undefined}
     >
-      <Img src={store.img} />
+      <Img src={store.img} size={99} />
       <span className="store-name">{store.name}</span>
       {isClosed(store.hours) ? (
         <span className="store-when store-closed">{hoursLabel(store.hours)}</span>

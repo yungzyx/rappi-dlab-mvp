@@ -111,7 +111,7 @@ function StepProduct({ product, onOpenProduct }) {
         className="taste-product-main tap"
         onClick={() => sheet.open(product, { onOpenStore: () => onOpenProduct(product) })}
       >
-        <Img src={product.img} draggable="false" />
+        <Img src={product.img} size={52} draggable="false" />
         <span className="taste-product-text">
           <span className="taste-product-name">{product.name}</span>
           <span className="taste-product-meta">

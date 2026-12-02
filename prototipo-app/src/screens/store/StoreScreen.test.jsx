@@ -178,8 +178,9 @@ describe('tienda con pasillos', () => {
     expect(await screen.findByRole('heading', { name: 'Supermercado de prueba Centro' })).toBeTruthy()
     expect(screen.getByText('25 min')).toBeTruthy()
     expect(document.querySelector('.store-hero').className).toContain('is-logo')
+    // La miniatura del CDN, a lo ancho de la pantalla (ver Img.jsx).
     expect(document.querySelector('.store-hero img').getAttribute('src')).toBe(
-      'https://images.rappi.cl/marketplace/prueba-9101.png',
+      'https://images.rappi.cl/marketplace/prueba-9101.png?d=800x800&e=webp&q=60',
     )
   })
 })

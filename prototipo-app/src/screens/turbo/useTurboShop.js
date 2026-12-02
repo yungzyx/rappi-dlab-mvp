@@ -5,10 +5,11 @@ import { useShopAisles } from '../../api/useShopAisles'
 /**
  * La tienda Turbo de la que sale la pantalla: la primera de `verticalStores('turbo')` (la de más productos vigentes), con sus
  * pasillos (las pestañas) y de a una página de productos de uno: ver `useShopAisles`.
- * Devuelve `{ info, aisles, aisle, aisleName, setAisle, products, hasMore, loadMore, loadingMore, status, retry }`:
+ * Devuelve `{ info, aisles, aisle, aisleName, setAisle, products, hasMore, loadMore, loadingMore, status, error, retry }`:
  * - `info`: la tarjeta de la tienda (`eta`, nombre…), apenas llega la lista;
  * - `aisleName`: el nombre del pasillo que se ve;
  * - `status`: 'loading', 'ready', 'empty' (no hay tienda Turbo en el catálogo) o 'offline' (la API no contesta).
+ * - `error`: lo que falló (el `ApiError`), o null.
  */
 export function useTurboShop() {
   const stores = useApi(() => verticalStores('turbo'), [])
@@ -34,6 +35,7 @@ export function useTurboShop() {
     loadMore: shop.loadMore,
     loadingMore: shop.loadingMore,
     status,
+    error: stores.error ?? shop.error ?? null,
     retry: () => (stores.error ? stores.retry() : shop.retry()),
   }
 }

@@ -7,7 +7,7 @@ import { useProductSheet } from '../state/ProductSheetContext'
 import PricesDate from './PricesDate'
 import { StoreLogo } from './ProductCard'
 import Sheet from './Sheet'
-import Img from './Img'
+import Img, { thumbnailUrl } from './Img'
 import './product-sheet.css'
 
 /**
@@ -73,7 +73,7 @@ function ProductDetail({ product, onOpenStore }) {
   return (
     <div className="product-sheet">
       <div className="product-sheet-media">
-        <Img src={product.img} eager />
+        <Img src={product.img} eager size={393} />
         {product.ageRestricted && (
           <span className="product-sheet-age" aria-label="Solo mayores de 18">
             +18
@@ -170,7 +170,7 @@ function StoreCompare({ count, offers, current, onChoose }) {
                 disabled={here}
                 onClick={() => onChoose(offer)}
               >
-                <img src={offer.logo} alt="" loading="lazy" />
+                <img src={thumbnailUrl(offer.logo, 40)} alt="" loading="lazy" />
                 <span className="product-compare-store">
                   <strong>{offer.store}</strong>
                   <small>{[offer.eta, offer.fee && `Envío ${offer.fee}`].filter(Boolean).join(' · ')}</small>
@@ -208,7 +208,7 @@ function SoldOut({ similar, onOpen }) {
           {similar.map((item) => (
             <li key={item.id}>
               <button type="button" className="product-similar tap" onClick={() => onOpen(item)}>
-                <Img src={item.img} />
+                <Img src={item.img} size={44} />
                 <span>{item.name}</span>
                 <b>{item.price}</b>
               </button>

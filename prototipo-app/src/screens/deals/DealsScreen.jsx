@@ -55,6 +55,7 @@ export default function DealsScreen({ push }) {
     >
       {offline && (
         <OfflineNotice
+          error={deals.error}
           onRetry={() => {
             deals.retry()
             bestRated.retry()
