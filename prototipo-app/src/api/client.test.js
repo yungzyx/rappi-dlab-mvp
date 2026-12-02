@@ -699,6 +699,19 @@ describe('sendOrder', () => {
     }
   })
 
+  test('espera hasta 7 s la respuesta de un intento: la fila y la conexión del servidor caben antes de cortarlo', async () => {
+    vi.useFakeTimers()
+    try {
+      const fetchMock = stubApi({ 'POST /orders': { slow: 6_500, body: { order_id: 'o-1', lineas_omitidas: 0 } } })
+      const sending = sendOrder(ORDER)
+      await vi.advanceTimersByTimeAsync(7_000)
+      expect(await sending).toEqual({ order_id: 'o-1', lineas_omitidas: 0 })
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   test('lo que la API rechaza (un 409 o un 400) no se reintenta, y tras los reintentos sale el último error', async () => {
     vi.useFakeTimers()
     try {

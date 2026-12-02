@@ -118,16 +118,21 @@ API_POOL_MIN = int(os.environ.get("API_POOL_MIN", "2"))
 API_POOL_MAX = int(os.environ.get("API_POOL_MAX", "10"))
 API_POOL_TIMEOUT_S = float(os.environ.get("API_POOL_TIMEOUT_S", "3"))
 
-# Cupos: cuántos requests de cada ruta cara se atienden a la vez en un proceso. Sin cupo, /agent/ask, /agent/offer y
-# /search hacen fila hasta API_CAP_WAIT_S segundos (la Home pide dos ofertas por persona: con 3 personas a la vez, un
-# cupo que rechazaba al tiro dejaba a Mochi callado; una oferta tarda ~35 ms y una búsqueda caliente 0,1-0,2 s, la fila
-# se vacía rápido; con 50 búsquedas a la vez, la búsqueda que rechazaba al tiro respondía 503 a 42); los pedidos
-# reciben 503 al tiro. Pasada la espera, 503 con Retry-After. Esperar no ocupa una conexión ni un hilo. En el peor
-# caso, 1,5 s de fila + 3 s del pool (API_POOL_TIMEOUT_S) ≈ el tope de 5 s de la app para una oferta; una búsqueda
-# puede sumar hasta 3 s del juez de lo escrito (JUEZ_TIMEOUT_S): ≈ 7,5 s, al borde del corte de 8 s de la app.
+# Cupos: cuántos requests de cada ruta cara se atienden a la vez en un proceso. Sin cupo, /agent/ask, /agent/offer,
+# /search y /orders hacen fila hasta API_CAP_WAIT_S segundos (la Home pide dos ofertas por persona: con 3 personas a la
+# vez, un cupo que rechazaba al tiro dejaba a Mochi callado; una oferta tarda ~35 ms, una búsqueda caliente 0,1-0,2 s y
+# un pedido ~10 ms, pero ~0,6 s con 50 personas pagando a la vez; con 50 búsquedas a la vez, la búsqueda que rechazaba
+# al tiro respondía 503 a 42, y con 50 personas pagando a la vez, los pedidos a 438 de 450). Pasada la espera, 503 con
+# Retry-After. Esperar no ocupa una conexión ni un hilo. En el peor caso, 1,5 s de fila + 3 s del pool
+# (API_POOL_TIMEOUT_S) ≈ el tope de 5 s de la app para una oferta; un pedido suma lo que tarda en guardarse (~0,6 s con
+# mucha gente) y el túnel: ≈ 5,5 s, dentro de los 7 s con que la app corta cada intento (la app lo reenvía con su
+# client_order_id, y un reenvío no guarda otro); una búsqueda puede sumar hasta 3 s del juez de lo escrito
+# (JUEZ_TIMEOUT_S): ≈ 7,5 s, al borde del corte de 8 s de la app.
 API_MAX_CONCURRENT_ASK = int(os.environ.get("API_MAX_CONCURRENT_ASK", "4"))
 API_MAX_CONCURRENT_SEARCH = int(os.environ.get("API_MAX_CONCURRENT_SEARCH", "8"))
 API_MAX_CONCURRENT_OFFER = int(os.environ.get("API_MAX_CONCURRENT_OFFER", "4"))
+# Rige la fila de /agent/ask, /agent/offer, /search y /orders: subirlo pasa los cortes de la app (5 s una oferta, 7 s
+# cada intento de un pedido, 8 s una búsqueda).
 API_CAP_WAIT_S = float(os.environ.get("API_CAP_WAIT_S", "1.5"))
 API_MAX_CONCURRENT_ORDERS = int(os.environ.get("API_MAX_CONCURRENT_ORDERS", "4"))
 API_MAX_CONCURRENT_ANALYTICS = int(os.environ.get("API_MAX_CONCURRENT_ANALYTICS", "2"))

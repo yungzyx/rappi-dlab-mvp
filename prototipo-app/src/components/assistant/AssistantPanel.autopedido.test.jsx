@@ -90,7 +90,7 @@ beforeEach(() => {
     'POST /agent/offer': 204,
     'GET /profile/*': (req) => (req.path.endsWith('/autonomia') ? fixture('profile-autonomia') : undefined),
     'DELETE /profile/*': () => ({ ...fixture('profile-autonomia'), modo: 'revisar', tiendas: [], tope: null }),
-    'POST /orders': () => ordersReply,
+    'POST /orders': () => (typeof ordersReply === 'function' ? ordersReply() : ordersReply),
   })
   api.health.mockResolvedValue({})
   api.profile.mockResolvedValue({ interests: [] })
@@ -163,6 +163,30 @@ describe('pedir por mí', () => {
     expect(screen.getByText('Esta vez lo revisas tú: pasa tu tope de $20.000 por pedido.')).toBeTruthy()
     expect(demoOrders).toHaveLength(0)
   })
+
+  // Solo un 429 o un 503 con Retry-After es la API llena (client.js: isBusy); otro 503 o un 500 es un error suyo.
+  test.each([
+    [503, { 'retry-after': '2' }, 'hay mucha gente probando la app y no pude enviarlo'],
+    [503, {}, 'no pude enviarlo ahora'],
+    [500, {}, 'no pude enviarlo ahora'],
+  ])(
+    'si el pedido sigue fallando (%i %o) tras los reintentos, queda para revisar: "%s"',
+    async (status, headers, reason) => {
+      api.ask.mockResolvedValue(fixture('agent-ask-autopedido'))
+      ordersReply = () =>
+        new Response(JSON.stringify({ detail: 'Error' }), {
+          status,
+          headers: { 'content-type': 'application/json', ...headers },
+        })
+      await ask('pide lo de siempre')
+      await advance(UNDO_MS)
+      await advance(8000) // los reintentos de sendOrder: 1, 2 y 4 s
+      await advance(0)
+      expect(orderCalls()).toHaveLength(4)
+      expect(screen.getByText(`Esta vez lo revisas tú: ${reason}.`)).toBeTruthy()
+      expect(demoOrders).toHaveLength(0)
+    },
+  )
 
   test('con envío y tarifa sobre el tope, no abre la ventana: lo deja para revisar', async () => {
     const reply = fixture('agent-ask-autopedido')

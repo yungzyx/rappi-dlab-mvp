@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { appCheck, autoOrderBody, demoOrder, turnOffAutonomy } from '../../api/autonomy'
 import { storeTerms } from '../../api/catalog'
-import { sendOrder } from '../../api/client'
+import { isBusy, sendOrder } from '../../api/client'
 import { cartEventFields, trackOrder } from '../../api/orders'
 import { useAddress } from '../../state/AddressContext'
 import { useCart } from '../../state/CartContext'
@@ -14,6 +14,7 @@ import { useToast } from '../Toast'
 const AUTO_OFF = 'Listo: vuelvo a revisar antes de pedir.'
 const AUTO_OFF_FAILED = 'No pude apagarlo ahora. Intenta de nuevo.'
 const AUTO_NOT_SENT = 'no pude enviarlo ahora'
+const AUTO_BUSY = 'hay mucha gente probando la app y no pude enviarlo'
 const AUTO_SENT = (store) => `Listo, pedí lo de siempre en ${store}: está en Mis pedidos.`
 const AUTO_UNDONE_ON_CLOSE = (store) => `No pedí lo de siempre en ${store}: cerraste antes de que saliera.`
 
@@ -57,7 +58,8 @@ export function useAutoOrders({ messages, shownAnswer }) {
 
   /**
    * Cerrada la ventana: el pedido va a la API marcado `autopedido`, que vuelve a revisar cada límite. Si lo toma, queda
-   * en los pedidos de la demo con su seguimiento; si no (un 409 con el motivo, o sin conexión), se revisa antes.
+   * en los pedidos de la demo con su seguimiento; si no (un 409 con el motivo, la API llena después de los reintentos
+   * de `sendOrder`, o sin conexión), se revisa antes.
    */
   const commit = async (order) => {
     setAuto(order.key, { state: 'sending' })
@@ -74,7 +76,8 @@ export function useAutoOrders({ messages, shownAnswer }) {
       setAuto(order.key, { state: 'sent', orderId })
       if (shownAnswer.current?.autoOrder?.key !== order.key) toast?.(AUTO_SENT(order.store.name))
     } catch (error) {
-      setAuto(order.key, { state: 'review', reason: error?.detail?.motivo ?? AUTO_NOT_SENT })
+      const reason = error?.detail?.motivo ?? (isBusy(error) ? AUTO_BUSY : AUTO_NOT_SENT)
+      setAuto(order.key, { state: 'review', reason })
     }
   }
 
