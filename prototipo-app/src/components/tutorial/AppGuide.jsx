@@ -461,7 +461,7 @@ function GuideDone({ onExplore, assistant, all }) {
           {all ? `¡Listo! Ya sabes usar a ${AGENT_NAME}` : `Cuando quieras, pídele algo a ${AGENT_NAME}`}
         </h2>
         <div className="guide-intro-body">
-          <p>{all ? 'Ahora explora por tu cuenta. Prueba, por ejemplo:' : 'Escríbelo en el buscador. Por ejemplo:'}</p>
+          <p>{all ? 'Ahora explora por tu cuenta. Prueba, por ejemplo:' : 'Pruébalo en el buscador. Por ejemplo:'}</p>
           <div className="guide-ideas">
             {IDEAS.map((idea) => (
               <button key={idea} type="button" className="guide-idea tap" onClick={() => tryIdea(idea)}>
