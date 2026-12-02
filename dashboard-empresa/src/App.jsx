@@ -5,11 +5,23 @@ import { PageHeader } from './components/shell/PageHeader.jsx'
 import { ConnectionNotices } from './components/shell/ProvenanceBanner.jsx'
 import { SourceSwitch } from './components/shell/SourceSwitch.jsx'
 import { Tabs } from './components/shell/Tabs.jsx'
-import { API_URL, LIVE_API, refreshSource, retryConnection, SNAPSHOT_FROM_EXAMPLES, SNAPSHOT_INFO } from './lib/api.js'
+import {
+  API_URL,
+  isDemoActive,
+  LIVE_API,
+  refreshSource,
+  retryConnection,
+  setDemoResponses,
+  SNAPSHOT_FROM_EXAMPLES,
+  SNAPSHOT_INFO,
+} from './lib/api.js'
 import { formatDate } from './lib/format.js'
 import { useFallbacks, usePrototypeOffline } from './lib/useAnalytics.js'
 import { useMediaQuery } from './lib/useMediaQuery.js'
 import { useUrlState } from './lib/useUrlState.js'
+import { PanelTutorial } from './tutorial/PanelTutorial.jsx'
+import { STEPS as GUIDE_STEPS } from './tutorial/steps.js'
+import { useTutorialStep } from './tutorial/useTutorialStep.js'
 import { CustomersView } from './views/customers/CustomersView.jsx'
 import { ExperimentsView } from './views/experiments/ExperimentsView.jsx'
 import { MochiView } from './views/mochi/MochiView.jsx'
@@ -85,12 +97,17 @@ const DemoTour = import.meta.env.MODE === 'panel-html' ? lazy(() => import('./de
 
 export default function App() {
   const [{ view, source, section }, setUrlState] = useUrlState(VIEWS)
+  // La guía (src/tutorial/): el paso abierto o null (en /tutorial, el primero; tras recargar, el que estaba abierto).
+  const [guide, setGuide] = useTutorialStep()
   const fallbacks = useFallbacks()
   const prototypeOffline = usePrototypeOffline()
   const [reloadKey, setReloadKey] = useState(0)
+  // Vuelve a correr el efecto que lleva a una sección aunque la vista y la subpestaña no cambien (la guía).
+  const [anchorKey, setAnchorKey] = useState(0)
   const main = useRef(null)
   const nav = useRef(null)
   const anchor = useRef(null)
+  const guideButton = useRef(null)
   // Desde 1200 px: barra lateral con la marca, la fuente y las vistas; más angosto, las vistas son una tira fija arriba.
   const wide = useMediaQuery('(min-width: 1200px)')
   const { View, label, tabs } = VIEWS.find((item) => item.id === view)
@@ -131,9 +148,11 @@ export default function App() {
   }
 
   // También tras recargar los datos: la demostración vuelve a pintar la vista y lleva a la sección que cambió. Lo que
-  // está más arriba puede seguir cargando y empujar la sección hacia abajo: se vuelve a llevar arriba cuando termina
-  // (hasta ~2 s; si la persona se mueve antes, no se la interrumpe).
-  // El enlace de una decisión pasa el foco al título; la demostración solo desplaza (el foco sigue en su tarjeta).
+  // está más arriba puede seguir cargando (y un gráfico, acomodarse después) y mover la sección: se vuelve a llevar
+  // arriba cuando termina y la sección queda quieta unos cuadros (hasta ~2 s; si la persona se mueve antes, no se la
+  // interrumpe).
+  // El enlace de una decisión pasa el foco al título; la demostración y la guía solo desplazan (el foco sigue en su
+  // tarjeta).
   useEffect(() => {
     const pending = anchor.current
     anchor.current = null
@@ -141,18 +160,55 @@ export default function App() {
     if (!target) return undefined
     target.scrollIntoView?.({ block: 'start' })
     if (pending.focus) target.focus({ preventScroll: true })
+    const position = () => target.getBoundingClientRect().top + window.scrollY
+    const start = position()
+    let last = start
+    let still = 0
     let frames = 0
     let frame
     const settle = () => {
       if (pending.focus && document.activeElement !== target) return
-      if (main.current?.querySelector('.state--loading') && frames < 120) {
+      const now = position()
+      still = now === last && !main.current?.querySelector('.state--loading') ? still + 1 : 0
+      last = now
+      if (still < 6 && frames < 120) {
         frames += 1
         frame = requestAnimationFrame(settle)
-      } else if (frames > 0) target.scrollIntoView?.({ block: 'start' })
+      } else if (now !== start) target.scrollIntoView?.({ block: 'start' })
     }
     frame = requestAnimationFrame(settle)
     return () => cancelAnimationFrame(frame)
-  }, [view, section, reloadKey])
+  }, [view, section, reloadKey, anchorKey])
+
+  /**
+   * La guía: abre el paso `next` y lleva a su sección como el enlace de una decisión, pero sin quitarle el foco a la
+   * tarjeta; el último cambia la fuente al prototipo. Nunca toca los datos: si "Ver cómo funciona" dejó eventos de
+   * ejemplo, se vuelve antes a la foto.
+   */
+  const showGuideStep = (next) => {
+    if (guide === null && isDemoActive()) {
+      setDemoResponses({})
+      setReloadKey((key) => key + 1)
+    }
+    setGuide(next)
+    const step = GUIDE_STEPS[next]
+    if (!step.section) {
+      if (window.scrollY > 0) window.scrollTo({ top: 0 }) // el primero: arriba, donde se elige la fuente
+      return
+    }
+    anchor.current = { id: step.section, focus: false }
+    setUrlState((state) => ({
+      view: step.view,
+      source: step.source ?? state.source,
+      section: tabOf(step.view, step.section),
+    }))
+    setAnchorKey((key) => key + 1)
+  }
+
+  const closeGuide = () => {
+    setGuide(null)
+    guideButton.current?.focus({ preventScroll: true })
+  }
 
   const retry = () => {
     retryConnection()
@@ -168,7 +224,7 @@ export default function App() {
   return (
     <div className="app">
       <div className="sidebar">
-        <Header />
+        <Header onGuide={() => showGuideStep(0)} guideRef={guideButton} />
         <div className="app-source">
           <SourceSwitch value={source} onChange={(next) => setUrlState((state) => ({ ...state, source: next }))} />
         </div>
@@ -222,7 +278,9 @@ export default function App() {
           </div>
         </footer>
       </div>
-      {DemoTour && (
+      {guide !== null && <PanelTutorial step={guide} source={source} onStep={showGuideStep} onClose={closeGuide} />}
+      {/* Ocupa el mismo rincón que la guía: mientras la guía está abierta, no se ve. */}
+      {DemoTour && guide === null && (
         <Suspense fallback={null}>
           <DemoTour
             onShow={(target) => {

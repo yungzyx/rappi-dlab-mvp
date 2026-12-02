@@ -1,0 +1,224 @@
+/* ---------- La guía del panel (src/tutorial/): una tarjeta que no tapa la sección del paso ---------- */
+
+/* Bajo 1200 px, una hoja abajo a todo el ancho (12 px de margen), hasta 45 % del alto con su propio scroll: la sección,
+   que el paso lleva arriba, queda a la vista. Desde 1200 px, una tarjeta flotante en la esquina, como "Ver cómo
+   funciona". Los botones quedan siempre a la vista: lo que se desplaza es el texto. */
+.tutorial {
+  position: fixed;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-l);
+  background: var(--surface-raised);
+  box-shadow: var(--glass-edge), var(--shadow-float);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+
+@media (max-width: 1199px) {
+  .tutorial {
+    right: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    left: 12px;
+    max-height: 45vh;
+    max-height: 45dvh;
+  }
+}
+
+@media (min-width: 1200px) {
+  .tutorial {
+    right: var(--space-5);
+    bottom: var(--space-5);
+    width: 380px;
+    max-height: calc(100dvh - 2 * var(--space-5));
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tutorial {
+    animation: tutorial-in var(--duration-normal) var(--ease-out);
+  }
+}
+
+@keyframes tutorial-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+.tutorial-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 0;
+}
+
+.tutorial-scroll {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.tutorial-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-1);
+}
+
+.tutorial-count {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--ink-3);
+}
+
+/* Los puntos del avance: el paso actual, alargado en el naranja de la marca; los ya vistos, en tinta. */
+.tutorial-dots {
+  display: flex;
+  gap: 5px;
+  list-style: none;
+}
+
+.tutorial-dots li {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--line-strong);
+}
+
+.tutorial-dots .is-done {
+  background: var(--ink-3);
+}
+
+.tutorial-dots .is-current {
+  width: 18px;
+  background: var(--brand);
+}
+
+.tutorial h2 {
+  margin-bottom: var(--space-1);
+  font-size: 1rem;
+  letter-spacing: -0.01em;
+}
+
+.tutorial-text {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.tutorial-text p {
+  font-size: var(--text-base);
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+
+.tutorial-note {
+  flex: none;
+  padding: 5px 10px;
+  border: 1px dashed var(--sim-edge);
+  border-radius: var(--radius-xs);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--sim-ink);
+  background: var(--sim-bg);
+}
+
+.tutorial-app {
+  display: inline-flex;
+  flex: none;
+  align-self: flex-start;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--brand-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.tutorial-app svg {
+  width: 16px;
+  height: 16px;
+}
+
+.tutorial-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+/* Botones de 44 px: se tocan con el pulgar */
+.tutorial-actions .text-button,
+.tutorial-exit {
+  height: 44px;
+  font-size: var(--text-base);
+}
+
+.tutorial-actions .text-button {
+  padding: 0 18px;
+}
+
+.tutorial-exit {
+  margin-right: auto;
+  padding: 0 var(--space-2);
+  border-radius: 999px;
+  font-weight: 500;
+  color: var(--ink-2);
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
+}
+
+.tutorial-exit:hover {
+  color: var(--ink);
+}
+
+/* Mientras está abierta: lugar abajo para que la última sección también llegue arriba, y el foco del teclado no
+   queda bajo la tarjeta. */
+.tutorial-open .app-main {
+  padding-bottom: 45vh;
+}
+
+@media (max-width: 1199px) {
+  .tutorial-open {
+    scroll-padding-bottom: calc(45vh + 24px);
+  }
+}
+
+@media (min-width: 1200px) {
+  .tutorial-open {
+    scroll-padding-bottom: 320px;
+  }
+}
+
+/* La sección del paso, marcada un momento (sin movimiento, se marca y se desmarca) */
+.tutorial-highlight {
+  outline: 2px solid var(--brand);
+  outline-offset: 6px;
+  border-radius: var(--radius-m);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tutorial-highlight {
+    animation: tutorial-flash 2400ms ease-out forwards;
+  }
+}
+
+@keyframes tutorial-flash {
+  0%,
+  70% {
+    outline-color: var(--brand);
+  }
+
+  100% {
+    outline-color: transparent;
+  }
+}
