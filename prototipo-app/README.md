@@ -221,7 +221,8 @@ Para quien llega por el QR de la presentación: `dlab-mvp.com/tutorial` abre la 
 - Es de Mochi: solo en "Prototipo final" y nunca en el grupo de control. Entrar por `/tutorial` deja guardado el prototipo final (un "Modo demo" que quedó en "Rappi hoy" escondía la guía para siempre en ese teléfono). Si Mochi estaba oculto en ese navegador, la bienvenida lo muestra y lo registra (`agent_visibility` con origen `guia`); ocultarlo después termina la guía.
 - El primer paso se cumple con una búsqueda terminada o cuando Mochi contestó lo que se le pidió por escrito (no si la API falló, 429 o 503; sí después de "Reintentar"). Mientras el buscador está abierto, el paso cumplido lo dice un aviso de unos 4 s (los avisos de más de 40 letras duran eso y usan varias líneas). La búsqueda que propone la guía queda como un `search` con `payload.fuente = 'guia'` y no abre "¿Encontraste lo que buscabas?".
 - En la demo sin conexión se abre con `#/tutorial` al final de la dirección del archivo. En el teléfono, el botón "Panel de la demo" (abajo a la izquierda) se esconde mientras una tarjeta de la guía está abierta.
-- Un teléfono en horizontal (alto de hasta 500 px y pantalla táctil) usa la vista de pantalla completa, como en vertical; ahí la bienvenida y el final van sin la mascota grande.
+- Un teléfono en horizontal (alto de hasta 500 px y pantalla táctil) usa la vista de pantalla completa, como en vertical, entre los bordes seguros (el notch); ahí la bienvenida y el final van sin la mascota grande, los avisos salen abajo y "Panel de la demo" va arriba a la derecha (escondido con el buscador de Mochi abierto). La presentación (`presentacion/build.mjs`) solo achica el teléfono fuera de esa condición.
+- Mientras la tarjeta del primer paso señala el buscador, arrastrar lo que queda a la vista no desplaza la Home (el buscador se iría y el velo se quedaría).
 
 ### Compra completa
 

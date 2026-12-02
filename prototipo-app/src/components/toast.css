@@ -27,3 +27,10 @@
   opacity: 1;
   transform: translate(-50%, 0);
 }
+
+/* Teléfono en horizontal: a 166 px del borde quedaba sobre la respuesta de Mochi; abajo, sobre la barra */
+@media (max-height: 500px) and (pointer: coarse) {
+  .toast {
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  }
+}

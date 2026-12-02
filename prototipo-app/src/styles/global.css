@@ -80,10 +80,13 @@ img {
     display: block;
   }
 
+  /* En horizontal, la app queda entre los bordes seguros (el notch y la isla de un lado; en vertical miden 0): lo que
+     va pegado a un costado (la dirección, el buscador, la guía) no queda bajo el sensor. */
   .phone {
-    width: 100vw;
+    width: calc(100vw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
     height: calc(100dvh + var(--status-zone));
     margin-top: calc(-1 * var(--status-zone));
+    margin-left: env(safe-area-inset-left, 0px);
     border-radius: 0;
     box-shadow: none;
     zoom: 1;
