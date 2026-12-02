@@ -10,9 +10,11 @@ import {
   ensureSession,
   forget,
   health,
+  isBusy,
   profile,
   recommendations,
   resetHealthCache,
+  retryAfterSeconds,
   sendOrder,
   toMessage,
   toPrototypeProduct,
@@ -328,17 +330,46 @@ describe('checkConnection', () => {
 
   test('checkConnection sin API devuelve ok: false y el motivo', async () => {
     stubApi({ '/health': 'offline' })
-    expect(await checkConnection()).toEqual({ ok: false, kind: 'offline' })
+    expect(await checkConnection()).toMatchObject({ ok: false, kind: 'offline', busy: false })
     stubApi({ '/health': 500 })
-    expect(await checkConnection()).toEqual({ ok: false, kind: 'http', status: 500 })
+    expect(await checkConnection()).toEqual({ ok: false, kind: 'http', status: 500, busy: false })
   })
 
-  test('health con 503 cuenta como sin conexión', async () => {
-    // La API viva pero no lista (sin base, sin documentos, migraciones pendientes) contesta 503 con { ok: false, motivos }.
-    stubApi({ '/health': 503 })
-    expect(await checkConnection()).toEqual({ ok: false, kind: 'http', status: 503 })
+  test('health con 503 sin Retry-After (no lista: sin base, migraciones pendientes) es sin conexión, no la API llena', async () => {
+    // La API viva pero no lista contesta 503 con { ok: false, motivos }, sin Retry-After.
+    for (const motivos of [['base'], ['migraciones_pendientes'], ['sin_documentos']]) {
+      stubApi({ '/health': new Response(JSON.stringify({ ok: false, motivos }), { status: 503 }) })
+      const result = await checkConnection()
+      expect(result).toMatchObject({ ok: false, kind: 'http', status: 503, busy: false })
+      expect(isBusy(result)).toBe(false)
+    }
     resetHealthCache()
     expect(await health({ force: true })).toBeNull()
+  })
+
+  test('la API llena: un 429, un 503 con Retry-After o /health saturada', async () => {
+    const reply = (status, body, headers = {}) => new Response(JSON.stringify(body), { status, headers })
+    stubApi({ '/health': reply(429, { detail: 'Demasiadas' }) })
+    expect(isBusy(await checkConnection())).toBe(true)
+    stubApi({ '/health': reply(503, { detail: 'Ocupada' }, { 'Retry-After': '2' }) })
+    expect(await checkConnection()).toMatchObject({ status: 503, retryAfter: 2, busy: true })
+    // Sin la cabecera a la vista (otro origen, sin exponerla), el motivo de /health lo dice igual.
+    stubApi({ '/health': reply(503, { ok: false, motivos: ['saturada'] }) })
+    expect(await checkConnection()).toMatchObject({ status: 503, busy: true })
+    // Un 500 no es la API llena.
+    stubApi({ '/health': 500 })
+    expect(isBusy(await checkConnection())).toBe(false)
+  })
+
+  test('Retry-After se lee en segundos o como fecha HTTP', () => {
+    vi.useFakeTimers({ now: new Date('2026-12-02T12:00:00Z') })
+    expect(retryAfterSeconds('7')).toBe(7)
+    expect(retryAfterSeconds(' 0 ')).toBe(0)
+    expect(retryAfterSeconds('Wed, 02 Dec 2026 12:00:12 GMT')).toBe(12)
+    expect(retryAfterSeconds('Wed, 02 Dec 2026 11:00:00 GMT')).toBe(0) // ya pasó
+    expect(retryAfterSeconds('pronto')).toBeUndefined()
+    expect(retryAfterSeconds(null)).toBeUndefined()
+    vi.useRealTimers()
   })
 
   test('checkConnection no espera a una API más lenta que su tiempo límite', async () => {
@@ -347,7 +378,7 @@ describe('checkConnection', () => {
       stubApi({ '/health': 'slow:6000' })
       const outcome = checkConnection()
       await vi.advanceTimersByTimeAsync(5000)
-      expect(await outcome).toEqual({ ok: false, kind: 'timeout' })
+      expect(await outcome).toMatchObject({ ok: false, kind: 'timeout', busy: false })
     } finally {
       vi.useRealTimers()
     }

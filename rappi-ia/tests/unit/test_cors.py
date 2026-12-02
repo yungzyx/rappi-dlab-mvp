@@ -83,3 +83,14 @@ def test_the_app_can_read_that_an_offer_was_withheld():
     reply = TestClient(app).get("/live", headers={"Origin": "http://localhost:5174"})
 
     assert "x-offer-withheld" in reply.headers["access-control-expose-headers"].lower()
+
+
+def test_the_app_can_read_how_long_to_wait_when_the_api_is_full():
+    """Un 429 o un 503 de la API llena trae Retry-After: en otro puerto, el navegador solo lo deja leer si se expone."""
+    from fastapi.testclient import TestClient
+
+    from rappi_ia.api.app import app
+
+    reply = TestClient(app).get("/live", headers={"Origin": "http://localhost:5174"})
+
+    assert "retry-after" in reply.headers["access-control-expose-headers"].lower()

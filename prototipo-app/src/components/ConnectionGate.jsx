@@ -16,7 +16,7 @@ const RETRY_MAX_MS = 30_000
  * sesión de este navegador (la primera vez, `POST /session` con el id que ya tenía): sin sesión es "Sin conexión".
  * Mientras revisa o sin conexión no se monta la app, así que ningún contexto llama a la API. Sin conexión
  * vuelve a preguntar cada 2 s, en silencio (la pantalla no cambia), y "Reintentar" pregunta ya. Con la API llena (un
- * 429 o un 503: `busy`) dice que hay mucha gente y vuelve a preguntar solo, sin "Reintentar", esperando lo que pida su
+ * 429, o un 503 con Retry-After: `busy`; ver `isBusy`) dice que hay mucha gente y vuelve a preguntar solo, sin "Reintentar", esperando lo que pida su
  * `Retry-After` (dentro de las mismas esperas, de 2 a 30 s). Una vez dentro, la app sigue sola: sus propios errores de
  * red los maneja ella.
  */
@@ -83,7 +83,7 @@ function ConnectionNotice({ status, onRetry }) {
           ) : status === 'busy' ? (
             <>
               <h1>Hay mucha gente probando {agent ? `a ${AGENT_NAME}` : 'la app'}</h1>
-              <p>Reintento solo en unos segundos…</p>
+              <p>Reintento solo en un momento…</p>
             </>
           ) : (
             <>

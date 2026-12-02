@@ -435,14 +435,14 @@ describe('si la pregunta al agente falla', () => {
   })
 })
 
-describe('con la API llena (429 o 503)', () => {
+describe('con la API llena (429, o 503 con Retry-After)', () => {
   const BUSY = 'Hay mucha gente probándome ahora. Toca "Reintentar" en unos segundos.'
 
   test.each([429, 503])(
     'con un %s Mochi dice que hay mucha gente, no "Sin conexión", y Reintentar reenvía',
     async (status) => {
       api.ask
-        .mockRejectedValueOnce(new ApiError('http', { status, retryAfter: 2 }))
+        .mockRejectedValueOnce(new ApiError('http', { status, retryAfter: 2, busy: true }))
         .mockResolvedValueOnce(apiAnswer('Desde la API'))
       await renderPanel()
       say('cerveza')
@@ -458,7 +458,8 @@ describe('con la API llena (429 o 503)', () => {
 
   test('el buscador con la API llena dice que hay mucha gente, con Reintentar', async () => {
     let busy = true
-    stubCatalog({ '/search': () => (busy ? 503 : fixture('search-grouped')) })
+    const full = () => new Response('{}', { status: 503, headers: { 'Retry-After': '2' } })
+    stubCatalog({ '/search': () => (busy ? full() : fixture('search-grouped')) })
     await renderPanel()
     fireEvent.change(screen.getByLabelText('Buscar en Rappi'), { target: { value: 'cerveza' } })
     await runUntilIdle()

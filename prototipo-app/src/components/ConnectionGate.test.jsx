@@ -226,7 +226,7 @@ describe('ConnectionGate', () => {
     await act(() => vi.advanceTimersByTimeAsync(0))
     // Primera visita: todavía no se sabe si tiene a Mochi, así que nombra la app.
     expect(screen.getByRole('heading', { name: 'Hay mucha gente probando la app' })).toBeTruthy()
-    expect(screen.getByText('Reintento solo en unos segundos…')).toBeTruthy()
+    expect(screen.getByText('Reintento solo en un momento…')).toBeTruthy()
     expect(screen.queryByText(/Sin conexión/)).toBeNull()
     expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull()
     expect(healthCalls(busy)).toBe(1)
@@ -237,7 +237,7 @@ describe('ConnectionGate', () => {
     expect(screen.getByText('La app')).toBeTruthy()
   })
 
-  test('con un 503 y Mochi conocido lo nombra, y espera lo que pide Retry-After (hasta 30 s)', async () => {
+  test('con un 503 con Retry-After y Mochi conocido lo nombra, y espera lo que pide Retry-After (hasta 30 s)', async () => {
     vi.useFakeTimers()
     const busy = new Response('{}', { status: 503, headers: { 'Retry-After': '7' } })
     const api = stubApi({ '/health': () => busy.clone() })
@@ -259,6 +259,14 @@ describe('ConnectionGate', () => {
     expect(healthCalls(capped)).toBe(1)
     await act(() => vi.advanceTimersByTimeAsync(1))
     expect(healthCalls(capped)).toBe(2)
+  })
+
+  test('un 503 de una API que no está lista (Postgres caído, sin Retry-After) sigue siendo "Sin conexión"', async () => {
+    stubApi({ '/health': new Response(JSON.stringify({ ok: false, motivos: ['base'] }), { status: 503 }) })
+    renderGate()
+    expect(await screen.findByRole('heading', { name: 'Sin conexión con Mochi' })).toBeTruthy()
+    expect(screen.queryByText(/mucha gente/)).toBeNull()
+    expect(screen.getByRole('button', { name: 'Reintentar' })).toBeTruthy()
   })
 
   test('dentro de la app no sigue preguntando por la API', async () => {
