@@ -342,6 +342,46 @@ describe('compra mínima y envío por tienda', () => {
     expect(api.sendOrder).not.toHaveBeenCalled()
   })
 
+  test('"Completar el mínimo" suma unidades de esa tienda, como el "+", y se puede pagar', async () => {
+    terms.byStore[OIL.storeId] = { deliveryFee: null, minOrder: 8490, servicePct: null }
+    renderCheckout()
+    await act(tick)
+    fireEvent.click(screen.getByRole('button', { name: 'Completar el mínimo' }))
+    // Faltaban $5.300 y el aceite vale $3.190: dos unidades más.
+    expect(screen.getByText(`Sumamos 2 ${OIL.name} (+$6.380)`)).toBeTruthy()
+    const adds = events.track.mock.calls.filter(([type]) => type === 'cart_add').map(([, fields]) => fields)
+    expect(adds.slice(-2).map((fields) => fields.entity_id)).toEqual([OIL.entityId, OIL.entityId])
+    expect(screen.queryByText(/Te faltan .* para hacer el pedido en/)).toBeNull()
+    expect(placeButton().disabled).toBe(false)
+    await pay()
+    await vi.waitFor(() => expect(api.sendOrder).toHaveBeenCalledTimes(2))
+    const sent = Object.fromEntries(api.sendOrder.mock.calls.map(([order]) => [order.vertical, order]))
+    expect(sent.supermercado.lines[0].qty).toBe(3)
+  })
+
+  test('"Quitar {tienda} del pedido" saca esa tienda y se paga lo demás', async () => {
+    terms.byStore[OIL.storeId] = { deliveryFee: null, minOrder: 8490, servicePct: null }
+    renderCheckout()
+    await act(tick)
+    fireEvent.click(screen.getByRole('button', { name: `Quitar ${OIL.store} del pedido` }))
+    expect(screen.getByText(`Quitamos ${OIL.store} del pedido`)).toBeTruthy()
+    expect(screen.queryByText(OIL.name)).toBeNull()
+    const removes = events.track.mock.calls.filter(([type]) => type === 'cart_remove')
+    expect(removes.map(([, fields]) => [fields.entity_id, fields.payload.qty])).toEqual([[OIL.entityId, 1]])
+    expect(placeButton().disabled).toBe(false)
+    await pay()
+    await vi.waitFor(() => expect(api.sendOrder).toHaveBeenCalledTimes(1))
+    expect(api.sendOrder.mock.calls[0][0].vertical).toBe('licores')
+  })
+
+  test('con una sola tienda bajo su mínimo no se ofrece quitarla (el carro quedaría vacío)', async () => {
+    terms.byStore[OIL.storeId] = { deliveryFee: null, minOrder: 8490, servicePct: null }
+    renderCheckout([OIL])
+    await act(tick)
+    expect(screen.getByRole('button', { name: 'Completar el mínimo' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /^Quitar .* del pedido$/ })).toBeNull()
+  })
+
   test('sin dato del catálogo el mínimo y el envío son supuestos rotulados', async () => {
     terms.byStore = {}
     renderCheckout([OIL, OIL, OIL])

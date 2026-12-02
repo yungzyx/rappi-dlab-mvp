@@ -5,6 +5,7 @@ import { sendOrder } from '../../api/client'
 import { basketsOf, buildOrders, cartEventFields, orderVertical, trackOrder } from '../../api/orders'
 import { userId } from '../../api/user'
 import { useToast } from '../../components/Toast'
+import { useAddToCart } from '../../hooks/useAddToCart'
 import { ChevronRight } from '../../components/Icons'
 import { CardIcon, PinIcon } from '../../components/LineIcons'
 import { useAddress } from '../../state/AddressContext'
@@ -19,6 +20,7 @@ import CheckoutSuggestion from './CheckoutSuggestion'
 import { useOrders } from '../../state/OrdersContext'
 import { useDemo } from '../../state/DemoContext'
 import { forgetAdded } from '../../state/liveMemory'
+import { fillLabel, fillMinimum } from './minimum'
 import { DEFAULT_TIP, TIPS, checkoutTotals, deliveryType, orderShares, pricedBasket } from './pricing'
 import { ageConfirmed, confirmAge, hasAgeRestricted, needsPrescription } from './restrictions'
 import { anyClosed, slotsFor } from './schedule'
@@ -47,6 +49,7 @@ export default function CheckoutScreen({ back, push }) {
   const events = useEvents()
   const demo = useDemo()
   const isPro = usePro()
+  const { add } = useAddToCart()
   const [mode, setMode] = useState(MODES[0])
   const modes = useRovingGroup(MODES.length, MODES.indexOf(mode), (i) => setMode(MODES[i]))
   const [tip, setTip] = useState(DEFAULT_TIP)
@@ -57,6 +60,7 @@ export default function CheckoutScreen({ back, push }) {
   const [placing, setPlacing] = useState(false) // la ventana de "Deshacer pedido"
   const [type, setType] = useState('basica') // el tipo de entrega (pricing.js: DELIVERY_TYPES, de ejemplo)
   const [when, setWhen] = useState('now') // 'now' o el inicio de la franja programada (ms)
+  const [fixed, setFixed] = useState(null) // lo que hizo "Completar el mínimo" o "Quitar {tienda} del pedido"
   const pickup = mode === 'Retiro'
 
   const baskets = basketsOf(cart.items)
@@ -86,6 +90,10 @@ export default function CheckoutScreen({ back, push }) {
   const prescriptionMissing = priced.some(needsPrescription) && !prescription
   const mustSchedule = closed && !scheduled
   const blocked = totals.short.length > 0 || prescriptionMissing || mustSchedule
+  // La primera tienda bajo su mínimo y cómo llegar con lo que ya lleva (null si con los topes no alcanza). Resuelta
+  // esa, el pie muestra la siguiente: el pago nunca queda sin salida.
+  const short = totals.short[0] ?? null
+  const fill = short ? fillMinimum(short, short.missing) : null
 
   // Abrir el checkout es iniciar el pago (quien vuelve atrás sin pagar es el abandono de esa etapa). Uno por carro
   // y vertical, porque el embudo del panel se mide por sesión y vertical; el ref evita contarlo dos veces en StrictMode.
@@ -180,12 +188,28 @@ export default function CheckoutScreen({ back, push }) {
     setPlacing(true)
   }
 
-  const removeAgeRestricted = () => {
-    for (const { product, qty } of cart.items.filter((line) => line.product.ageRestricted)) {
+  // Quitar líneas enteras: una salida por línea, con sus unidades (como "Vaciar carro").
+  const removeLines = (lines) => {
+    for (const { product, qty } of lines) {
       events.track('cart_remove', cartEventFields(product, cart.id, { qty }))
       for (let n = 0; n < qty; n++) cart.remove(product)
     }
+  }
+
+  const removeAgeRestricted = () => {
+    removeLines(cart.items.filter((line) => line.product.ageRestricted))
     setAsking(null)
+  }
+
+  // "Completar el mínimo": suma unidades de lo que ya lleva esa tienda, una a una como el "+" (mismos eventos).
+  const completeMinimum = () => {
+    for (const { product, units } of fill.adds) for (let n = 0; n < units; n++) add(product)
+    setFixed(fillLabel(fill))
+  }
+
+  const removeStore = () => {
+    removeLines(short.lines)
+    setFixed(`Quitamos ${short.store || 'la tienda'} del pedido`)
   }
 
   if (cart.count === 0) {
@@ -202,7 +226,7 @@ export default function CheckoutScreen({ back, push }) {
 
   return (
     <>
-      <div className="screen checkout">
+      <div className={`screen checkout${short ? ' is-short' : fixed ? ' is-fixed' : ''}`}>
         <CheckoutHeader back={back} />
 
         <div className="checkout-modes" role="radiogroup" aria-label="Cómo lo recibes" onKeyDown={modes.onKeyDown}>
@@ -347,15 +371,35 @@ export default function CheckoutScreen({ back, push }) {
 
       {/* Fuera del contenedor con scroll para que quede fijo abajo */}
       <div className="checkout-footer">
-        {blocked && (
-          <p className="checkout-blocked" role="status">
-            {totals.short.length > 0
-              ? `Te faltan ${formatPrice(totals.short[0].missing)} para hacer el pedido en ${totals.short[0].store || 'la tienda'}`
-              : prescriptionMissing
-                ? 'Marca que tienes la receta médica para seguir'
-                : 'La tienda está cerrada: elige una franja para programar tu pedido'}
+        {fixed && (
+          <p className="checkout-fixed" role="status">
+            {fixed}
           </p>
         )}
+        {short ? (
+          <div className="checkout-blocked">
+            <p role="status">{`Te faltan ${formatPrice(short.missing)} para hacer el pedido en ${short.store || 'la tienda'}`}</p>
+            <div className="checkout-fix">
+              {fill && (
+                <button type="button" className="checkout-fix-primary tap" onClick={completeMinimum}>
+                  Completar el mínimo
+                </button>
+              )}
+              {/* Con una sola tienda, quitarla deja el carro vacío: no hay nada que pagar */}
+              {baskets.length > 1 && (
+                <button type="button" className="checkout-fix-secondary" onClick={removeStore}>
+                  Quitar {short.store || 'la tienda'} del pedido
+                </button>
+              )}
+            </div>
+          </div>
+        ) : blocked ? (
+          <p className="checkout-blocked" role="status">
+            {prescriptionMissing
+              ? 'Marca que tienes la receta médica para seguir'
+              : 'La tienda está cerrada: elige una franja para programar tu pedido'}
+          </p>
+        ) : null}
         <button type="button" className="checkout-place tap" onClick={placeOrder} disabled={blocked}>
           Hacer pedido · {formatPrice(totals.total)}
         </button>
