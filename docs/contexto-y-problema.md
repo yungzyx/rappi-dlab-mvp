@@ -51,7 +51,7 @@ Sin ese mapa de contenido no se puede:
 
 Detalle en [diseno-ia.md](diseno-ia.md#0-la-regla-que-ordena-todo).
 
-<img src="../prototipo-app/docs/screenshots/20-asistente.jpg" alt="Prototipo: el buscador con Mochi tras tocar &quot;Arma un carrete&quot; muestra cervezas y botillerías" width="280">
+<img src="../prototipo-app/docs/screenshots/20-asistente.jpg" alt="Prototipo: el buscador con Mochi tras tocar &quot;Arma un carrete&quot; muestra bebidas, hielo y snacks de Express, y sugiere sumar jugos del Súper" width="280">
 
 *Prototipo con el MVP corriendo: Mochi recomienda cuando se le pide. En el buscador con Mochi, "Arma un carrete" junta productos y tiendas para la ocasión; además suma en un bloque aparte un complemento de otra tienda, marcado y con su razón.*
 

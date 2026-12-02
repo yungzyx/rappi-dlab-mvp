@@ -2,7 +2,7 @@
 
 Convenciones e invariantes del repositorio: lo que hay que saber antes de cambiar el código. Sirven a cualquier persona del equipo y también a un asistente de código, que lee este archivo al empezar. Cada punto dice qué no puede cambiar y dónde está el detalle; el cómo vive en los documentos enlazados.
 
-Qué es el proyecto y cómo correrlo: [README.md](README.md). Cómo contribuir (tests, commits, PR): [CONTRIBUTING.md](CONTRIBUTING.md). Índice de la documentación: [docs/README.md](docs/README.md) · cifras: [README.md#resultados](README.md#resultados) · decisiones: [docs/decisiones.md](docs/decisiones.md) · operación: [docs/instalacion.md](docs/instalacion.md) · servidor: [docs/despliegue.md](docs/despliegue.md).
+Qué es el proyecto y cómo correrlo: [README.md](README.md). Cómo contribuir (tests, commits, PR): [CONTRIBUTING.md](CONTRIBUTING.md). Para quien hereda el proyecto: [docs/traspaso.md](docs/traspaso.md) y [docs/arquitectura.md](docs/arquitectura.md). Índice de la documentación: [docs/README.md](docs/README.md) · cifras: [README.md#resultados](README.md#resultados) · decisiones: [docs/decisiones.md](docs/decisiones.md) · operación: [docs/instalacion.md](docs/instalacion.md) · servidor: [docs/despliegue.md](docs/despliegue.md).
 
 ## Reglas generales
 

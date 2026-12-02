@@ -49,15 +49,19 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
 async function run(page) {
   // Espera a que carguen las imágenes visibles y a que terminen las transiciones de pantalla.
-  // Las imágenes con loading="lazy" fuera de pantalla no cargan hasta hacer scroll: no se esperan.
+  // Las imágenes con loading="lazy" fuera de pantalla no cargan hasta hacer scroll: no se esperan. Las que están a la
+  // vista sí (las fotos de las tarjetas son lazy), hasta 5 s: una foto que no llega no detiene las capturas.
   const settle = async (ms = 500) => {
-    await page.evaluate(() =>
-      Promise.all(
-        [...document.images]
-          .filter((img) => !img.complete && img.loading !== 'lazy')
-          .map((img) => new Promise((done) => (img.onload = img.onerror = done))),
-      ),
-    )
+    await page.evaluate(() => {
+      const onScreen = (img) => {
+        const box = img.getBoundingClientRect()
+        return box.width > 0 && box.bottom > 0 && box.top < innerHeight && box.right > 0 && box.left < innerWidth
+      }
+      const pending = [...document.images]
+        .filter((img) => !img.complete && (img.loading !== 'lazy' || onScreen(img)))
+        .map((img) => new Promise((done) => (img.onload = img.onerror = done)))
+      return Promise.race([Promise.all(pending), new Promise((done) => setTimeout(done, 5000))])
+    })
     await wait(ms)
   }
   const shot = async (name, { full = false } = {}) => {
