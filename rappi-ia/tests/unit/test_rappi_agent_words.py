@@ -2,7 +2,7 @@
 
 import pytest
 
-from rappi_ia.agent.rappi_agent import _moved, _names, _stem
+from rappi_ia.agent.rappi_agent import _as_said, _moved, _names, _stem
 
 
 @pytest.mark.parametrize(
@@ -187,3 +187,20 @@ def test_the_agent_name_is_not_read_as_a_product(understander, monkeypatch, text
     assert "snacks-asiaticos" not in intent.concepts
     if concepts is not None:
         assert intent.concepts == concepts, text
+
+
+@pytest.mark.parametrize(
+    ("text", "query", "said"),
+    [
+        ("pañales", "panales", "pañales"),
+        ("  Lo más   barato ", "lo mas barato", "lo más barato"),
+        ("¿champiñones?", "champinones", "champiñones"),
+        ("“lo más barato”", "lo mas barato", "lo más barato"),  # comillas tipográficas del iPhone
+        ("pizza🙏 (familiar)…", "pizza familiar", "pizza familiar"),
+        ("algo pa la guagua", "algo para la guagua", "algo para la guagua"),  # "para" no se escribió así: queda igual
+        ("talla g", "panales talla g", "panales talla g"),  # lo del turno anterior no se escribió ahora
+    ],
+)
+def test_the_query_is_repeated_as_written(text, query, said):
+    """El texto repetía la consulta con que se busca: 'No encontré "lo mas barato"' (QA del 02-12-2026)."""
+    assert _as_said(query, text) == said
