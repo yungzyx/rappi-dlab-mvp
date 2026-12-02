@@ -161,6 +161,10 @@ Todas las vistas tienen versión móvil (sin scroll horizontal; las tablas pasan
 
 *Resumen en móvil y Retención y venta cruzada en tema oscuro.*
 
+## La guía (`/panel/tutorial`)
+
+Para quien llega por el QR de la presentación: `dlab-mvp.com/panel/tutorial` abre el panel en claro (sin guardarlo como su elección) con una guía de 8 pasos. Una tarjeta, abajo en el celular, lleva a cada sección y la marca: la fuente de datos, "Qué cambió" y "Cómo va", "Qué decidir", la venta cruzada, lo que ofrece Mochi, lo que buscan y no encuentran, las tres hipótesis y, al final, la fuente "Prototipo" con "Probar la app" (`/tutorial`, solo servido por http). Con "Simulados" a la vista, cada paso recuerda que las cifras son de ejemplo. La dirección queda en `/panel/` y una recarga sigue en el mismo paso; el botón "Guía" del encabezado la empieza de nuevo. Solo cambia de vista, de sección y de fuente: no toca los datos (a diferencia de "Ver cómo funciona"). Código en `src/tutorial/`.
+
 ## Panel en un solo HTML
 
 "Panel de negocio (demo).html" es el panel en un archivo que abre con doble clic, sin la API ni internet, y funciona como el de verdad: las cuatro vistas, las dos fuentes, los enlaces del Resumen, las tablas con "Ver tabla" y "Ver las N", y el tema claro u oscuro, todo con las respuestas de la API grabadas adentro (con las fuentes y los íconos). Se arma en dos pasos, desde una API propia sobre una **copia** de la base (`rappi_staging`), nunca sobre `rappi` ni en el puerto 8000:
@@ -208,6 +212,7 @@ src/
 │   ├── mochi/              Mochi y búsquedas: ofertas (offers.js), motor (motor.js) y demanda (demand.js)
 │   └── experiments/        Experimentos: las tres hipótesis y la adopción (Hypotheses.jsx, hypotheses.js), cuánto vale la meta (GoalValue.jsx, goalValue.js) y una tabla por experimento (etiquetas en experiments.js)
 ├── demo/                   "Ver cómo funciona" (solo en el panel en un solo HTML): el recorrido (tour.js) y su tarjeta
+├── tutorial/               la guía de /panel/tutorial y del botón "Guía": los pasos (steps.js) y su tarjeta
 ├── fixtures/               respuestas de ejemplo de la API para los tests; sin-conexion/, las que se ven sin la API
 ├── styles/                 tokens, estilos globales y shared.css (marca y pie, compartidos con la presentación)
 └── test/                   API falsa para los tests de render
