@@ -46,7 +46,7 @@
 }
 
 /* En el teléfono el modo se cambia desde Cuenta → Configuración → Modo demo */
-@media (max-width: 500px) {
+@media (max-width: 500px), (max-height: 500px) and (pointer: coarse) {
   .demo-toggle {
     display: none;
   }

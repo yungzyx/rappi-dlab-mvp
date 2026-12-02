@@ -9,7 +9,12 @@
   color: var(--surface);
   font-size: 14px;
   font-weight: 500;
-  white-space: nowrap;
+  /* Un aviso largo usa varias líneas, siempre dentro de la pantalla */
+  width: max-content;
+  max-width: calc(100% - 32px);
+  text-align: center;
+  line-height: 1.35;
+  text-wrap: balance;
   pointer-events: none;
   opacity: 0;
   transform: translate(-50%, 8px);
@@ -21,4 +26,11 @@
 .toast.is-visible {
   opacity: 1;
   transform: translate(-50%, 0);
+}
+
+/* Teléfono en horizontal: a 166 px del borde quedaba sobre la respuesta de Mochi; abajo, sobre la barra */
+@media (max-height: 500px) and (pointer: coarse) {
+  .toast {
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  }
 }

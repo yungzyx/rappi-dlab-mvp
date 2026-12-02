@@ -94,9 +94,10 @@ export function useAgentAnswers({ vertical, offline, checkAutoOrder, later }) {
 
   /**
    * Respuesta de la API a lo que se le pide. El resumen del pedido y el último pedido los arma el panel con el carro y
-   * los pedidos de la demo (`orderSummary`, `lastOrder`).
+   * los pedidos de la demo (`orderSummary`, `lastOrder`). `onAnswered` corre cuando la API contestó (también tras
+   * "Reintentar"), no si falló o se canceló.
    */
-  const answer = async (text, askVertical, signal) => {
+  const answer = async (text, askVertical, signal, onAnswered) => {
     try {
       const response = await askAgent(
         {
@@ -107,6 +108,7 @@ export function useAgentAnswers({ vertical, offline, checkAutoOrder, later }) {
         { signal },
       )
       if (signal?.aborted) return { text: STOPPED }
+      onAnswered?.()
       // Lo que queda para el próximo mensaje: "más barato" o "sin carne" se leen sobre él. Una respuesta que no se
       // sigue (un saludo, un consejo médico) no lo borra.
       if (response.conversation) lastTurn.current = response.conversation
@@ -117,7 +119,7 @@ export function useAgentAnswers({ vertical, offline, checkAutoOrder, later }) {
       return message
     } catch (error) {
       if (signal?.aborted) return { text: STOPPED }
-      return offline((retrySignal) => answer(text, askVertical, retrySignal), error)
+      return offline((retrySignal) => answer(text, askVertical, retrySignal, onAnswered), error)
     }
   }
 

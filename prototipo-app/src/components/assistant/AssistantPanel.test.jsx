@@ -332,15 +332,43 @@ describe('también en otras verticales', () => {
 })
 
 describe('teclado y lector de pantalla', () => {
-  test('al abrir, el foco entra al buscador (sin abrir el teclado); Escape lo cierra y el foco vuelve a quien lo abrió', async () => {
+  test('al abrir, el foco entra al campo para escribir; Escape lo cierra y el foco vuelve a quien lo abrió', async () => {
     await renderPanel()
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Volver' }))
+    expect(document.activeElement).toBe(screen.getByLabelText('Buscar en Rappi'))
 
     fireEvent.keyDown(document.activeElement, { key: 'Escape' })
     await runUntilIdle()
 
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(document.activeElement).toBe(screen.getByText('abrir'))
+  })
+
+  test('si abre a mostrar una respuesta (lo que se le pidió), el foco no va al campo: el teclado la taparía', async () => {
+    api.ask.mockResolvedValueOnce(apiAnswer('Mira estas opciones'))
+    await renderPanel()
+    fireEvent.keyDown(document.activeElement, { key: 'Escape' })
+    await runUntilIdle()
+    say('algo para el bajón')
+    await runUntilIdle()
+    expect(screen.getByRole('dialog').contains(document.activeElement)).toBe(true)
+    expect(document.activeElement).not.toBe(screen.getByLabelText('Buscar en Rappi'))
+  })
+
+  test('si abre con una búsqueda ya escrita (una categoría, volver desde un producto), el foco no va al campo ni se registra', async () => {
+    startGuide()
+    beginSteps()
+    try {
+      await renderPanel({ open: true })
+      const field = screen.getByLabelText('Buscar en Rappi')
+      expect(field.value).toBe('cerveza')
+      expect(document.activeElement).not.toBe(field)
+      fireEvent.keyDown(document.activeElement, { key: 'Escape' })
+      await runUntilIdle()
+      expect(tracked('search')).toEqual([]) // la persona no la escribió
+      expect(JSON.parse(sessionStorage.getItem(GUIDE_KEY))).toMatchObject({ done: [] })
+    } finally {
+      endGuide()
+    }
   })
 
   test('Tab no se sale del asistente', async () => {
@@ -731,6 +759,30 @@ describe('pedirle algo a Mochi desde el buscador', () => {
       fireEvent.change(field, { target: { value: QUESTION } })
       await runUntilIdle()
       fireEvent.keyDown(field, { key: 'Enter' })
+      await runUntilIdle()
+      expect(JSON.parse(sessionStorage.getItem(GUIDE_KEY))).toMatchObject({ done: ['search'], celebrate: 'search' })
+    } finally {
+      endGuide()
+    }
+  })
+
+  test('con la guía, si la API no contesta (429, 503) el primer paso no se cumple; con "Reintentar" y respuesta, sí', async () => {
+    api.ask
+      .mockRejectedValueOnce(new Error('503'))
+      .mockResolvedValueOnce(apiAnswer('Mira estas opciones de asado 🔥 en el súper.'))
+    startGuide()
+    beginSteps()
+    try {
+      await renderPanel()
+      const field = screen.getByLabelText('Buscar en Rappi')
+      fireEvent.change(field, { target: { value: QUESTION } })
+      await runUntilIdle()
+      fireEvent.keyDown(field, { key: 'Enter' })
+      await runUntilIdle()
+      expect(bubbles()).toContain('Sin conexión')
+      expect(JSON.parse(sessionStorage.getItem(GUIDE_KEY))).toMatchObject({ done: [], celebrate: null })
+
+      fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
       await runUntilIdle()
       expect(JSON.parse(sessionStorage.getItem(GUIDE_KEY))).toMatchObject({ done: ['search'], celebrate: 'search' })
     } finally {

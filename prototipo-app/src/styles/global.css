@@ -67,9 +67,11 @@ img {
 
 /*
  * Teléfono real: la app ocupa toda la pantalla y la franja de la barra de estado falsa queda fuera
- * (el sistema ya muestra la suya). El resto conserva las posiciones medidas en las capturas.
+ * (el sistema ya muestra la suya). El resto conserva las posiciones medidas en las capturas. Un teléfono en horizontal
+ * (bajo y táctil) también: con el marco se vería achicado e ilegible. La misma condición va en demo-toggle.css y
+ * demo/offline-demo-panel.css.
  */
-@media (max-width: 500px) {
+@media (max-width: 500px), (max-height: 500px) and (pointer: coarse) {
   body {
     background: var(--surface);
   }
@@ -78,10 +80,13 @@ img {
     display: block;
   }
 
+  /* En horizontal, la app queda entre los bordes seguros (el notch y la isla de un lado; en vertical miden 0): lo que
+     va pegado a un costado (la dirección, el buscador, la guía) no queda bajo el sensor. */
   .phone {
-    width: 100vw;
+    width: calc(100vw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
     height: calc(100dvh + var(--status-zone));
     margin-top: calc(-1 * var(--status-zone));
+    margin-left: env(safe-area-inset-left, 0px);
     border-radius: 0;
     box-shadow: none;
     zoom: 1;

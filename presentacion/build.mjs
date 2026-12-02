@@ -23,11 +23,13 @@ const OUTPUTS = {
 const DIST = `${HERE}dist/`
 // La barra de modos y el "Panel de la demo" de la app quedan ocultos: la presentación muestra sus botones a los lados.
 // El teléfono dibujado (fuera de un iPhone) usa el alto que le da la presentación: `--presentacion-escala`
-// (recorrido.js, fitPhone), también más grande que el iPhone de verdad.
+// (recorrido.js, fitPhone), también más grande que el iPhone de verdad. Un teléfono en horizontal (bajo y táctil) usa la
+// vista de pantalla completa de la app (prototipo-app/src/styles/global.css): la condición es la contraria a esa.
 const HIDE = {
   mvp:
     '.demo-toggle,.offline-demo{display:none!important}' +
-    '@media (min-width:501px){.phone{zoom:var(--presentacion-escala,var(--phone-scale,1))!important}}',
+    '@media (min-width:501px) and (min-height:501px),(min-width:501px) and (pointer:fine)' +
+    '{.phone{zoom:var(--presentacion-escala,var(--phone-scale,1))!important}}',
   panel: '',
 }
 const MARK = '/*PROTOS*/null'

@@ -13,6 +13,7 @@ import { OFFLINE_STATE_EVENT } from '../../api/offline/state'
 import { DEMO_DELAY_EVENT } from '../../screens/tracking/delay'
 import { setAgentHidden, useAgentHidden } from '../../state/agentHidden'
 import { useDemo } from '../../state/DemoContext'
+import { useGuide } from '../../state/tutorial'
 import { useEvents } from '../../state/EventsContext'
 import { emote, resetMochiMood, setThinking } from '../../state/mochiMood'
 import './offline-demo-panel.css'
@@ -64,6 +65,9 @@ export default function OfflineDemoPanel() {
   const { isFinal } = useDemo()
   const agentHidden = useAgentHidden()
   const events = useEvents()
+  // Una tarjeta de la guía abierta (la bienvenida, un paso o el final): en el teléfono el botón le taparía "Siguiente".
+  const guide = useGuide()
+  const underGuide = isFinal && guide !== null && (guide.phase !== 'steps' || guide.open || Boolean(guide.celebrate))
 
   // El mismo cambio y el mismo evento que el menú de Mochi y Cuenta (`agent_visibility`), con su propio origen.
   const toggleAgent = () => {
@@ -89,7 +93,7 @@ export default function OfflineDemoPanel() {
   }, [snapshot, open])
 
   return (
-    <div className="offline-demo">
+    <div className={underGuide ? 'offline-demo is-under-guide' : 'offline-demo'}>
       <button
         type="button"
         className="offline-demo-toggle"

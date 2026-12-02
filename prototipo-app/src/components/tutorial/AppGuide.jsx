@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { AGENT_NAME } from '../../agent/name'
 import { useDialog, useOpenDialogs } from '../../hooks/useDialog'
 import { useReducedMotion } from '../../hooks/useReducedMotion'
@@ -46,10 +46,10 @@ const STEPS = {
   },
   order: {
     title: 'Pide y sigue tu pedido',
-    text: 'Agrega el kit (o lo que quieras) al carro, toca el carro abajo y paga. Es de mentira: no se cobra ni llega nada. Al pagar verás el seguimiento del pedido.',
+    text: 'Agrega el kit (o lo que quieras) al carro y toca el carro abajo, "Ir a pagar" y "Hacer pedido". Es de mentira: no se cobra ni llega nada. Luego verás el seguimiento del pedido.',
     shortcut: 'Ver mi carro',
     shortcutEmpty: 'Ir al plan',
-    checkout: 'Seguir con el pago',
+    checkout: 'Seguir con el pedido',
     done: 'Ya sabes pedir y seguir un pedido.',
   },
 }
@@ -151,7 +151,8 @@ export default function AppGuide({ screen, goHome }) {
   if (!phase) return null
   if (phase === 'intro') return <GuideIntro />
   if (searching) return null
-  if (phase === 'done') return <GuideDone onExplore={endGuide} assistant={assistant} />
+  if (phase === 'done')
+    return <GuideDone onExplore={endGuide} assistant={assistant} all={guide.done.length === GUIDE_STEPS.length} />
   return <GuideStep guide={guide} step={step} goHome={goHome} screen={screen} />
 }
 
@@ -185,7 +186,7 @@ function GuideIntro() {
           </span>
           {!last && (
             <button type="button" className="guide-text-button tap" onClick={endGuide}>
-              Saltar
+              Saltar la guía
             </button>
           )}
         </div>
@@ -224,6 +225,21 @@ function GuideIntro() {
   )
 }
 
+/**
+ * Dónde termina el buscador de la Home (en px desde arriba del teléfono), si se ve arriba de la pantalla; si no, null.
+ * El primer paso pide tocarlo: su tarjeta va debajo para no taparlo. Con el teléfono achicado en el escritorio (`zoom`)
+ * se pasa a las medidas sin achicar.
+ */
+function searchBarBottom(card) {
+  const phone = card?.offsetParent
+  const bar = phone?.querySelector('.screen-wrap:not(.is-under) .smart-bar')
+  if (!bar) return null
+  const rect = bar.getBoundingClientRect()
+  if (rect.height === 0 || rect.top < 0 || rect.bottom > window.innerHeight / 2) return null
+  const outer = phone.getBoundingClientRect()
+  return Math.round((rect.bottom - outer.top) / (outer.height / phone.offsetHeight || 1))
+}
+
 function GuideStep({ guide, step, goHome, screen }) {
   const cart = useCart()
   const reduceMotion = useReducedMotion()
@@ -257,6 +273,30 @@ function GuideStep({ guide, step, goHome, screen }) {
   const skippedAt = useRef(0)
 
   const shown = guide.celebrate ?? step
+  // "Toca el buscador de arriba": mientras la tarjeta lo pide, ella y el velo empiezan bajo el buscador, que queda a la
+  // vista y se puede tocar. Se vuelve a medir si cambia el tamaño de la pantalla (girar el teléfono). Arrastrar lo que
+  // queda a la vista (la dirección, el buscador) no desplaza la Home: el buscador se iría y el velo se quedaría; la
+  // tarjeta sí se desplaza por dentro (en horizontal no cabe entera).
+  const asksForSearch = open && !guide.celebrate && shown === 'search'
+  const [below, setBelow] = useState(null)
+  useLayoutEffect(() => {
+    const measure = () => setBelow(asksForSearch ? searchBarBottom(ref.current) : null)
+    measure()
+    if (!asksForSearch) return undefined
+    const hold = (event) => {
+      if (!ref.current?.contains(event.target)) event.preventDefault()
+    }
+    const options = { passive: false, capture: true }
+    window.addEventListener('resize', measure)
+    document.addEventListener('touchmove', hold, options)
+    document.addEventListener('wheel', hold, options)
+    return () => {
+      window.removeEventListener('resize', measure)
+      document.removeEventListener('touchmove', hold, options)
+      document.removeEventListener('wheel', hold, options)
+    }
+  }, [asksForSearch, screen])
+
   if (!shown) return null
   const number = GUIDE_STEPS.indexOf(shown) + 1
   const copy = STEPS[shown]
@@ -293,7 +333,8 @@ function GuideStep({ guide, step, goHome, screen }) {
       <button
         ref={handleRef}
         type="button"
-        className="guide-handle tap"
+        // En el pago el título ("Tu pedido") va arriba a la izquierda: la pestañita se corre a la derecha.
+        className={screen === 'checkout' ? 'guide-handle is-right tap' : 'guide-handle tap'}
         aria-label={`Abrir la guía: paso ${number} de ${GUIDE_STEPS.length}, ${copy.title}`}
         onClick={() => setGuideOpen(true)}
       >
@@ -308,8 +349,20 @@ function GuideStep({ guide, step, goHome, screen }) {
 
   return (
     <>
-      <div className="guide-scrim" aria-hidden="true" onClick={fold} />
-      <section className="guide-card" role="dialog" aria-modal="true" aria-labelledby={titleId} ref={ref}>
+      <div
+        className={below === null ? 'guide-scrim' : 'guide-scrim is-below-search'}
+        style={below === null ? undefined : { '--guide-below': `${below}px` }}
+        aria-hidden="true"
+        onClick={fold}
+      />
+      <section
+        className={below === null ? 'guide-card' : 'guide-card is-below-search'}
+        style={below === null ? undefined : { '--guide-below': `${below}px` }}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        ref={ref}
+      >
         <div className="guide-card-top">
           <span className="guide-count">
             Paso {number} de {GUIDE_STEPS.length}
@@ -344,7 +397,13 @@ function GuideStep({ guide, step, goHome, screen }) {
               </span>
               ¡Bien! {copy.done}
             </h2>
-            <p>{following ? `Lo que sigue: ${STEPS[following].title}.` : 'Ya hiciste todos los pasos.'}</p>
+            <p>
+              {following
+                ? `Lo que sigue: ${STEPS[following].title}.`
+                : guide.done.length === GUIDE_STEPS.length
+                  ? 'Ya hiciste todos los pasos.'
+                  : 'Era el último paso.'}
+            </p>
             <div className="guide-actions">
               <button type="button" className="guide-primary tap" data-autofocus onClick={nextStep}>
                 {following ? 'Siguiente' : 'Terminar'}
@@ -379,7 +438,8 @@ function GuideStep({ guide, step, goHome, screen }) {
   )
 }
 
-function GuideDone({ onExplore, assistant }) {
+/** El final; `all`: hizo los tres pasos (si saltó alguno, no lo felicita por lo que no hizo). */
+function GuideDone({ onExplore, assistant, all }) {
   const ref = useRef(null)
   const titleId = useId()
   useDialog(ref, true, onExplore)
@@ -395,11 +455,13 @@ function GuideDone({ onExplore, assistant }) {
     <div className="guide-intro" role="dialog" aria-modal="true" aria-labelledby={titleId} ref={ref}>
       <div className="guide-intro-card">
         <div className="guide-intro-mascot" aria-hidden="true">
-          <Mascot size={110} mood="celebrate" />
+          <Mascot size={110} mood={all ? 'celebrate' : 'wave'} />
         </div>
-        <h2 id={titleId}>¡Listo! Ya sabes usar a {AGENT_NAME}</h2>
+        <h2 id={titleId}>
+          {all ? `¡Listo! Ya sabes usar a ${AGENT_NAME}` : `Cuando quieras, pídele algo a ${AGENT_NAME}`}
+        </h2>
         <div className="guide-intro-body">
-          <p>Ahora explora por tu cuenta. Prueba, por ejemplo:</p>
+          <p>{all ? 'Ahora explora por tu cuenta. Prueba, por ejemplo:' : 'Pruébalo en el buscador. Por ejemplo:'}</p>
           <div className="guide-ideas">
             {IDEAS.map((idea) => (
               <button key={idea} type="button" className="guide-idea tap" onClick={() => tryIdea(idea)}>
