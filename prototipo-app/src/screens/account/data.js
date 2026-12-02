@@ -78,6 +78,15 @@ export const SECTIONS = [
         finalOnly: true,
         agentOnly: true,
       },
+      // La guía de /tutorial (el QR de la presentación), otra vez desde el comienzo. Es de Mochi: tampoco en el control.
+      {
+        id: 'guide',
+        label: 'Ver la guía de la app',
+        Icon: InfoIcon,
+        action: 'guide',
+        finalOnly: true,
+        agentOnly: true,
+      },
     ],
   },
   {

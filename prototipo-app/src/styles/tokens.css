@@ -59,7 +59,9 @@
   --z-status: 40;
   --z-survey: 44; /* la pregunta in-app: sobre el carrito y Mochi, bajo el aviso de privacidad y las hojas */
   --z-privacy: 45; /* aviso de la primera visita: sobre el buscador, el carrito y la barra de estado; bajo las hojas */
+  --z-guide: 55; /* la guía (/tutorial): sobre la pregunta in-app y el aviso de privacidad, bajo las hojas */
   --z-sheet: 60;
+  --z-guide-intro: 65; /* bienvenida y final de la guía: sobre las hojas, bajo los avisos */
   --z-toast: 70; /* sobre las hojas: el aviso de "+ Add new address" sale dentro de una */
   --z-demo-toggle: 100;
 

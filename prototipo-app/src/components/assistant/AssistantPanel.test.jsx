@@ -14,6 +14,7 @@ import { fixture, stubApi } from '../../test/api'
 import { askAbout } from '../../assistant/agentAsk'
 import { reloadToHome } from '../../state/reloadApp'
 import { setAgentEnabled } from '../../state/agentEnabled'
+import { GUIDE_KEY, beginSteps, endGuide, startGuide } from '../../state/tutorial'
 
 const api = vi.hoisted(() => ({
   health: vi.fn(),
@@ -679,6 +680,23 @@ describe('pedirle algo a Mochi desde el buscador', () => {
     expect(screen.getByText(`Pediste "${QUESTION}"`)).toBeTruthy()
     expect(bubbles()).toContain('Mira estas opciones de asado 🔥 en el súper.')
     expect(tracked('search')).toEqual([]) // es una pregunta a Mochi, no una búsqueda
+  })
+
+  test('con la guía en sus pasos, pedirle algo escrito a Mochi cumple el primer paso (no es una búsqueda)', async () => {
+    api.ask.mockResolvedValueOnce(apiAnswer('Mira estas opciones de asado 🔥 en el súper.'))
+    startGuide()
+    beginSteps()
+    try {
+      await renderPanel()
+      const field = screen.getByLabelText('Buscar en Rappi')
+      fireEvent.change(field, { target: { value: QUESTION } })
+      await runUntilIdle()
+      fireEvent.keyDown(field, { key: 'Enter' })
+      await runUntilIdle()
+      expect(JSON.parse(sessionStorage.getItem(GUIDE_KEY))).toMatchObject({ done: ['search'], celebrate: 'search' })
+    } finally {
+      endGuide()
+    }
   })
 
   test('la fila resaltada dice que Enter se lo pide, también al lector de pantalla; sin resaltar, no', async () => {

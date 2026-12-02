@@ -115,10 +115,10 @@
             "personas": 3
           },
           "retencion_m1": {
-            "mes": "2026-09",
-            "mes_siguiente": "2026-10",
-            "pct": null,
-            "personas": 0
+            "mes": "2026-08",
+            "mes_siguiente": "2026-09",
+            "pct": 100.0,
+            "personas": 1
           },
           "satisfaccion": {
             "confia": {
@@ -280,7 +280,7 @@
     ]
   },
   "guardado": {
-    "fecha": "2026-11-25",
+    "fecha": "2026-12-01",
     "origen": "make contract · recorrido corto sobre el catálogo de prueba inventado"
   },
   "source": "prototype"

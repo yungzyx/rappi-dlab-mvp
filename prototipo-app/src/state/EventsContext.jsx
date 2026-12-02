@@ -6,6 +6,7 @@ import { useDemo } from './DemoContext'
 import { observeMood } from './mochiMood'
 import { tabStore } from './storage'
 import { observeEvent } from './survey'
+import { observeGuideEvent } from './tutorial'
 
 // Eventos de uso para el panel de la empresa (búsquedas, carrito, sugerencias, pedidos). Se envían en lotes a
 // rappi-ia; sin API esperan en la cola (con tope) hasta que contesta, y un lote que falla en el camino vuelve a la cola:
@@ -187,6 +188,7 @@ export function EventsProvider({ children }) {
     if (queue.current.length > MAX_QUEUE) queue.current.shift()
     observeEvent(event, now) // la pregunta in-app sigue las búsquedas y sus toques (state/survey.js)
     observeMood(event) // y Mochi reacciona a lo que pasa (state/mochiMood.js)
+    observeGuideEvent(event) // una búsqueda terminada cumple un paso de la guía (state/tutorial.js)
   }, [])
 
   useEffect(() => {

@@ -39,6 +39,12 @@ test('un toque en sus resultados lo marca, y lo agregado después (desde la tien
   expect(surveyTrigger(path())).toBe('carro')
 })
 
+test('lo que buscó la guía de /tutorial no empieza un recorrido (no lo buscó la persona)', () => {
+  observeEvent({ type: 'search', request_id: 'r1', payload: { fuente: 'guia' } }, NOW)
+  observeEvent({ type: 'view_item', request_id: 'r1' }, NOW)
+  expect(path()).toBeNull()
+})
+
 test('con varias búsquedas, la respuesta va con la que se tocó', () => {
   observeEvent({ type: 'search', request_id: 'r1' }, NOW)
   observeEvent({ type: 'view_item', request_id: 'r1' }, NOW)

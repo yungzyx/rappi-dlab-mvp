@@ -6,6 +6,7 @@ import CartBar from './components/CartBar'
 import DemoToggle from './components/DemoToggle'
 import ErrorBoundary from './components/ErrorBoundary'
 import PrivacyNotice from './components/PrivacyNotice'
+import AppGuide from './components/tutorial/AppGuide'
 import AgentPresence from './components/assistant/AgentPresence'
 import ProductSheet from './components/ProductSheet'
 import FoundItSurvey from './components/survey/FoundItCard'
@@ -159,6 +160,14 @@ export default function App() {
                                 onOpenAccount={() => {
                                   reset()
                                   setHomeTab('account')
+                                }}
+                              />
+                              {/* La guía de /tutorial (el QR de la presentación) o de Cuenta → "Ver la guía" */}
+                              <AppGuide
+                                screen={current.name}
+                                goHome={() => {
+                                  reset()
+                                  setHomeTab('home')
                                 }}
                               />
                             </ProductSheetProvider>

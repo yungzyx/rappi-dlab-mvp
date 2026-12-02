@@ -61,6 +61,8 @@ export function observeEvent(event, now = Date.now()) {
     return
   }
   if (type === 'search') {
+    // Lo que propuso la guía (/tutorial) no lo buscó la persona: no se le pregunta si lo encontró.
+    if (event.payload?.fuente === 'guia') return
     const current = journey && now - journey.at < JOURNEY_MAX_MS ? journey : null
     journey = {
       requestIds: [...(current?.requestIds ?? []), ...(requestId ? [requestId] : [])],

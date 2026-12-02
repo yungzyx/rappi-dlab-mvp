@@ -34,6 +34,7 @@ import { isAgentEnabled, useAgentEnabled } from '../../../state/agentEnabled'
 import { isAgentHidden, useAgentHidden } from '../../../state/agentHidden'
 import { moveText, moveWhy, useShortcutMove } from './shortcutMoves'
 import { today } from '../../../utils/today'
+import { completeStep } from '../../../state/tutorial'
 import './live.css'
 
 // Las secciones de la Home de hoy. Desde el 14-11-2026 no lleva "¿Repetimos?" ni "¿Volvemos a…?" (no saturar la Home):
@@ -544,6 +545,7 @@ export default function LiveHomeFeed({ push, active = true }) {
     setKit(made.products)
     setKitReason(made.reason)
     setKitStores(made.stores)
+    completeStep('plan') // la guía (/tutorial): Mochi armó un plan
     // El globo no sale con la Home tapada ni reemplaza a uno que apareció mientras llegaba el kit (el bloque sí lo muestra).
     if (!live.current.covered && spoken.current === seen)
       speak({ text: `${chosen.emoji} ${made.text}`, mood: 'wave', gesture: 'hop' }, 'plan', 4500)
