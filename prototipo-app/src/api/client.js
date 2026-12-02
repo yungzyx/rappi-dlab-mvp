@@ -253,6 +253,10 @@ export const sendEvents = (userId, events, session) =>
 // Un pedido que no llegó (sin red, sin respuesta a tiempo, la API ocupada o con un error suyo) se reenvía igual, con su
 // `client_order_id`: si sí había llegado, la API devuelve el que ya guardó. Lo que la API rechaza (400, 409) no.
 const ORDER_RETRY_MS = [1000, 2000, 4000]
+// Cada intento espera hasta 7 s: en el servidor, un pedido sin cupo hace fila hasta 1,5 s (API_CAP_WAIT_S), espera una
+// conexión hasta 3 s y se guarda en ~0,6 s con mucha gente pagando a la vez, más el túnel y Caddy. Cortarlo antes daba
+// por perdido un pedido que el servidor sí guardaba ("Pedir por mí" lo dejaba para revisar y se pedía dos veces).
+const ORDER_TIMEOUT_MS = 7_000
 const retryableOrder = (error) =>
   error?.kind === 'offline' || error?.kind === 'timeout' || error?.status === 429 || error?.status >= 500
 
@@ -260,7 +264,7 @@ const retryableOrder = (error) =>
 export async function sendOrder(order) {
   for (let attempt = 0; ; attempt += 1) {
     try {
-      return await request('/orders', { method: 'POST', body: order, timeout: 5000 })
+      return await request('/orders', { method: 'POST', body: order, timeout: ORDER_TIMEOUT_MS })
     } catch (error) {
       if (attempt >= ORDER_RETRY_MS.length || !retryableOrder(error)) throw error
       await new Promise((resolve) => setTimeout(resolve, ORDER_RETRY_MS[attempt]))
