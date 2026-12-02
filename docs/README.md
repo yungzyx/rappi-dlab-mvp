@@ -2,6 +2,14 @@
 
 Índice de la documentación de rappi-dlab. Qué es el proyecto y cómo correrlo está en el [README principal](../README.md); las cifras vigentes, en [README.md#resultados](../README.md#resultados) (si un documento muestra otra cifra, manda el README).
 
+## Si vas a heredar el proyecto
+
+| Si quieres… | Lee | Tiempo |
+|---|---|---|
+| Saber qué hay, por dónde empezar, qué es real y qué habría que cambiar para conectarlo a los sistemas de Rappi | [traspaso.md](traspaso.md) | 15 min |
+| Ver cómo funciona cada mecanismo (una búsqueda, una pregunta a Mochi, una oferta, un pedido, los eventos), con diagramas | [arquitectura.md](arquitectura.md) | 10 min |
+| Conocer las reglas que no se pueden romper al cambiar el código | [CLAUDE.md](../CLAUDE.md) y [CONTRIBUTING.md](../CONTRIBUTING.md) | 10 min |
+
 ## 1. Propuesta
 
 | Si quieres… | Lee | Tiempo |
@@ -20,6 +28,7 @@
 | Si quieres… | Lee | Tiempo |
 |---|---|---|
 | Ver el sistema de un vistazo | [Diagramas y mapas](#diagramas-y-mapas) | 2 min |
+| Entender cada mecanismo en 10 minutos, con un diagrama por flujo | [arquitectura.md](arquitectura.md) | 10 min |
 | Entender el diseño del RAG, del agente Mochi y del panel | [diseno-ia.md](diseno-ia.md) | 20 min |
 | Conocer el modelo de datos (capas 1 a 3) | [ecosistema-rappi.md §3](ecosistema-rappi.md#3-modelo-de-datos-del-ecosistema-propuesta) | 5 min |
 | Usar desde otra herramienta lo que la base le suma al catálogo (atributos, marcas, grafo, segmentos y el motor multivertical) | [capa-de-datos.md](capa-de-datos.md) | 8 min |
