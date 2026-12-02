@@ -123,8 +123,8 @@ API_POOL_TIMEOUT_S = float(os.environ.get("API_POOL_TIMEOUT_S", "3"))
 # cupo que rechazaba al tiro dejaba a Mochi callado; una oferta tarda ~35 ms y una búsqueda caliente 0,1-0,2 s, la fila
 # se vacía rápido; con 50 búsquedas a la vez, la búsqueda que rechazaba al tiro respondía 503 a 42); los pedidos
 # reciben 503 al tiro. Pasada la espera, 503 con Retry-After. Esperar no ocupa una conexión ni un hilo. En el peor
-# caso, 1,5 s de fila + 3 s del pool (API_POOL_TIMEOUT_S) ≈ el tope de 5 s de la app para una oferta (8 s para una
-# búsqueda).
+# caso, 1,5 s de fila + 3 s del pool (API_POOL_TIMEOUT_S) ≈ el tope de 5 s de la app para una oferta; una búsqueda
+# puede sumar hasta 3 s del juez de lo escrito (JUEZ_TIMEOUT_S): ≈ 7,5 s, al borde del corte de 8 s de la app.
 API_MAX_CONCURRENT_ASK = int(os.environ.get("API_MAX_CONCURRENT_ASK", "4"))
 API_MAX_CONCURRENT_SEARCH = int(os.environ.get("API_MAX_CONCURRENT_SEARCH", "8"))
 API_MAX_CONCURRENT_OFFER = int(os.environ.get("API_MAX_CONCURRENT_OFFER", "4"))

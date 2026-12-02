@@ -29,9 +29,9 @@ TUNEL_METRICAS=${TUNEL_METRICAS:-127.0.0.1:20241}
 LABEL=${LABEL:-cl.rappidlab}
 mkdir -p "$LOG_DIR" "$RESPALDOS_DIR" "$SRV_DIR"
 
-# Las frases de la guía de la app (FIRST_SEARCH e IDEAS de prototipo-app/src/components/tutorial/AppGuide.jsx): lo
-# primero que busca quien escanea el QR. Las calientan calentar.sh y, de a una por vuelta, vigilante.sh; si cambian
-# allá, cambiarlas aquí.
+# Las frases de la guía de la app: copia a mano de FIRST_SEARCH e IDEAS de
+# prototipo-app/src/components/tutorial/AppGuide.jsx (nada las sincroniza: si cambian allá, cambiarlas aquí). Lo
+# primero que busca quien escanea el QR. Las calientan calentar.sh y, de a una por vuelta, vigilante.sh.
 # shellcheck disable=SC2034 # la usan calentar.sh y vigilante.sh
 FRASES_GUIA=("algo para el bajón" "regalo para mi mamá" "vino para un asado" "once para 4" "comida para mi perro")
 

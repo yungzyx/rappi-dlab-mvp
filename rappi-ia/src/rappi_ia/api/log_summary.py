@@ -11,10 +11,9 @@ Las peticiones de calentamiento de `deploy/macos/` (vigilante.sh, chequeo-sesion
 rutas, los lentos ni los promedios; un 5xx suyo sí va a los errores. Las personas nuevas salen de dos lados: los
 `POST /session 200` del registro (cada uno, una persona nueva o un id viejo de la app que se reclama) y las filas de
 `app_users` de ese día que siguen en la base, que pueden ser menos porque "Borrar mis datos" borra la fila. De la base
-también salen las veces que el prototipo
-silenció a Mochi por hoy y las que lo ocultó ese día (`agent_visibility`; `agent_changes`), y la pregunta in-app de la
-H3 de ese día (`survey_*`; `survey_counts`): la p1 mostrada, sus respuestas y las veces que la cerraron sin responder, y
-las respuestas a la p3.
+también salen las veces que el prototipo silenció a Mochi por hoy y las que lo ocultó ese día (`agent_visibility`;
+`agent_changes`), y la pregunta in-app de la H3 de ese día (`survey_*`; `survey_counts`): la p1 mostrada, sus
+respuestas y las veces que la cerraron sin responder, y las respuestas a la p3.
 """
 
 import re

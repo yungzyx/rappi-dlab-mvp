@@ -52,7 +52,7 @@ Para la prueba con usuarios ([docs/prueba-usuarios.md](../../docs/prueba-usuario
 
 ## Calentar antes de presentar
 
-`deploy/macos/calentar.sh`, 10 a 30 minutos antes de una presentación (la lista completa, en [docs/despliegue.md](../../docs/despliegue.md#antes-de-presentar)). Pide a la API local lo primero que pide la gente: las frases de la guía de la app (`FRASES_GUIA`, en `comun.sh`, copiadas de `AppGuide.jsx`) y sus inicios mientras se escriben, unas búsquedas típicas, la respuesta de Mochi a cada frase y las métricas del Resumen del panel con las dos fuentes. Cada petición va 4 veces (`REPETIR=…` lo cambia), para que los dos procesos de la API queden calientes. Dice el tiempo de cada cosa (la primera vez y la más lenta de las demás) y sale con 1 si algo falló o sigue lento después de la primera vez (más de 1 s una búsqueda o Mochi, más de 3 s una métrica). Solo lee; lleva el id `vigilante-calentar-…`, que el resumen diario cuenta como mantención. Con la llave de Claude, el juez de lo escrito y la redacción de Mochi hacen unas pocas llamadas.
+`deploy/macos/calentar.sh`, 10 a 30 minutos antes de una presentación (la lista completa, en [docs/despliegue.md](../../docs/despliegue.md#antes-de-presentar)). Pide a la API local lo primero que pide la gente: las frases de la guía de la app (`FRASES_GUIA`, en `comun.sh`, copiadas de `AppGuide.jsx`) y sus inicios mientras se escriben, unas búsquedas típicas, la respuesta de Mochi a cada frase y las métricas del Resumen del panel con las dos fuentes. Cada petición va 4 veces (`REPETIR=…` lo cambia), para que los dos procesos de la API queden calientes. Dice el tiempo de cada cosa (la primera vez y la más lenta de las demás) y sale con 1 si algo falló o sigue lento después de la primera vez (más de 1 s una búsqueda o Mochi, más de 3 s una métrica). Solo lee; lleva el id `vigilante-calentar-…`, que el resumen diario cuenta como mantención. Con la llave de Claude, el juez de lo escrito llama a Claude una vez por texto y proceso (guarda su veredicto), y con `LLM_REDACCION` encendido (lo que rige si `tunel.env` no pone `LLM_REDACCION=0`) Mochi redacta con Claude cada respuesta: hasta 20 llamadas más por corrida, sin caché.
 
 ## Respaldos
 
@@ -83,6 +83,8 @@ Con [`prueba-carga.py`](prueba-carga.py) (personas simuladas, cada una con su IP
 | 60 | 33 | 0,2 s | 0,09 s | 0 |
 | 120 | 62 | 0,2 s | 0,1 s | 0 |
 | 200 | 96 | 0,75 s | 0,17 s | 3,7 % de las búsquedas con 503 (el cupo de búsquedas a la vez) |
+
+Medido antes de que la búsqueda hiciera fila (02-12-2026, [decisiones.md](../../docs/decisiones.md)): desde entonces, una búsqueda sin cupo espera hasta `API_CAP_WAIT_S` (1,5 s) antes del 503.
 
 La prueba escribe en la base de la API a la que apunta: cada persona simulada queda como una persona del prototipo, con sus búsquedas y preguntas. Por eso la API se da siempre a mano (`python3 deploy/macos/prueba-carga.py <api> [personas] [segundos]`, sin valor por defecto) y conviene una API sobre una copia (`rappi_staging`, en otro puerto) en vez de la de la demo. Al final imprime los ids creados y el comando para borrarlos (`rappi-ia olvidar <ids>`, lo mismo que "Borrar mis datos"), para que no cuenten en "Uso del MVP".
 
