@@ -16,7 +16,7 @@ export default function StoreList({ stores, onOpen, impression = false }) {
       {stores.map((store) => (
         <li key={store.id ?? store.name} ref={impression ? watch(store, storeItem(store)) : undefined}>
           <button type="button" className="search-store tap" onClick={() => onOpen(store)}>
-            <Img src={store.img} className={store.logo ? 'is-logo' : undefined} />
+            <Img src={store.img} size={64} className={store.logo ? 'is-logo' : undefined} />
             <span>
               <strong>{store.name}</strong>
               {(store.eta || isClosed(store.hours)) && (

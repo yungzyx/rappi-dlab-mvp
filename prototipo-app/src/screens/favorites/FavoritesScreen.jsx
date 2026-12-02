@@ -40,7 +40,7 @@ export default function FavoritesScreen({ push }) {
                 className={store.logo ? 'favorite-logo is-logo tap' : 'favorite-logo tap'}
                 onClick={() => openStore(store)}
               >
-                <Img src={store.img} alt={store.name} />
+                <Img src={store.img} alt={store.name} size={59} />
               </button>
             ))}
           </HScroll>

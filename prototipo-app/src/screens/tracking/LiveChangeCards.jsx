@@ -51,7 +51,7 @@ export function LiveChangeAlert({ order }) {
     <section className="tracking-live" aria-label="Tus productos te necesitan">
       <h2>Tus productos te necesitan</h2>
       <div className="tracking-live-item">
-        <Img src={item.img} />
+        <Img src={item.img} size={44} />
         <span>
           <strong>{item.name}</strong>
           <small>
@@ -104,7 +104,7 @@ function SubstitutePicker({ substitutes, onPick, onBack }) {
           {substitutes.map((product) => (
             <li key={product.id}>
               <button type="button" className="tracking-substitute tap" onClick={() => onPick(product)}>
-                <Img src={product.img} />
+                <Img src={product.img} size={44} />
                 <span>
                   <strong>{product.name}</strong>
                   <small>{product.price}</small>

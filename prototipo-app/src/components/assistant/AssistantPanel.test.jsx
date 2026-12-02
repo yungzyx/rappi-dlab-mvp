@@ -11,6 +11,7 @@ import { OPEN_CACHE_MS } from './useOpenData'
 import { routeForScreen } from '../../data/verticals'
 import { trackOrder } from '../../api/orders'
 import { fixture, stubApi } from '../../test/api'
+import { ApiError } from '../../api/client'
 import { askAbout } from '../../assistant/agentAsk'
 import { reloadToHome } from '../../state/reloadApp'
 import { setAgentEnabled } from '../../state/agentEnabled'
@@ -431,6 +432,43 @@ describe('si la pregunta al agente falla', () => {
     expect(api.ask).toHaveBeenCalledTimes(2)
     expect(bubbles()).toContain('Sin conexión')
     expect(screen.getByRole('button', { name: 'Reintentar' })).toBeTruthy()
+  })
+})
+
+describe('con la API llena (429 o 503)', () => {
+  const BUSY = 'Hay mucha gente probándome ahora. Toca "Reintentar" en unos segundos.'
+
+  test.each([429, 503])(
+    'con un %s Mochi dice que hay mucha gente, no "Sin conexión", y Reintentar reenvía',
+    async (status) => {
+      api.ask
+        .mockRejectedValueOnce(new ApiError('http', { status, retryAfter: 2 }))
+        .mockResolvedValueOnce(apiAnswer('Desde la API'))
+      await renderPanel()
+      say('cerveza')
+      await runUntilIdle()
+
+      expect(bubbles()).toContain(BUSY)
+      expect(bubbles()).not.toContain('Sin conexión')
+      fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+      await runUntilIdle()
+      expect(bubbles()).toContain('Desde la API')
+    },
+  )
+
+  test('el buscador con la API llena dice que hay mucha gente, con Reintentar', async () => {
+    let busy = true
+    stubCatalog({ '/search': () => (busy ? 503 : fixture('search-grouped')) })
+    await renderPanel()
+    fireEvent.change(screen.getByLabelText('Buscar en Rappi'), { target: { value: 'cerveza' } })
+    await runUntilIdle()
+    expect(screen.getByRole('heading', { name: 'Hay mucha gente probando la app' })).toBeTruthy()
+    expect(screen.queryByText('Sin conexión')).toBeNull()
+
+    busy = false
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+    await runUntilIdle()
+    expect(screen.getByRole('heading', { name: 'Licores' })).toBeTruthy()
   })
 })
 

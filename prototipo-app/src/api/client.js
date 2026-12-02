@@ -37,17 +37,22 @@ let healthCache = { at: 0, value: null }
 /**
  * Por qué falló una petición a la API: `offline` (no hay quien responda, o lo que responde no es la API),
  * `timeout` (no contestó a tiempo), `cancelled` (la cortó quien la pidió) o `http` (contestó con un error; `status` es
- * su código). Un 409 trae el `detail` de la API (el motivo por el que no tomó un pedido que Mochi hizo solo).
+ * su código). Un 409 trae el `detail` de la API (el motivo por el que no tomó un pedido que Mochi hizo solo); un 429 o
+ * un 503, los segundos de su `Retry-After` (`retryAfter`, si lo trae y se puede leer).
  */
 export class ApiError extends Error {
-  constructor(kind, { status, cause, detail } = {}) {
+  constructor(kind, { status, cause, detail, retryAfter } = {}) {
     super(kind === 'http' ? `API ${status}` : `API ${kind}`, { cause })
     this.name = 'ApiError'
     this.kind = kind
     this.status = status
     this.detail = detail
+    this.retryAfter = retryAfter
   }
 }
+
+/** ¿La API está llena (429: demasiadas peticiones; 503: sin lugar para atender)? Es pasajero: no es "Sin conexión". */
+export const isBusy = (error) => error?.status === 429 || error?.status === 503
 
 const SESSION_PATH = '/session'
 const TOKEN_HEADER = 'X-User-Token'
@@ -121,7 +126,9 @@ async function send(path, { method = 'GET', body, timeout = DEFAULT_TIMEOUT_MS, 
     })
     if (!response.ok) {
       const detail = response.status === 409 ? (await response.json().catch(() => null))?.detail : undefined
-      throw new ApiError('http', { status: response.status, detail })
+      // En segundos; una fecha no se lee.
+      const retryAfter = isBusy(response) ? Number(response.headers.get('retry-after')) || undefined : undefined
+      throw new ApiError('http', { status: response.status, detail, retryAfter })
     }
     if (response.status === 204) return null
     return await response.json()
@@ -138,7 +145,8 @@ async function send(path, { method = 'GET', body, timeout = DEFAULT_TIMEOUT_MS, 
 }
 
 /**
- * ¿Responde la API? Con sus capacidades y los documentos del catálogo, o el motivo (`offline`, `timeout`, `http`).
+ * ¿Responde la API? Con sus capacidades y los documentos del catálogo, o el motivo (`offline`, `timeout`, `http`, con
+ * su `status` y su `retryAfter`).
  * Lo que aprende lo comparte con `health()`: si no, el primer `health()` de la app (con su límite de 1,5 s) podría
  * guardar `null` 30 s aunque la API acabe de contestar.
  */
@@ -150,7 +158,7 @@ export async function checkConnection({ timeout = CONNECTION_TIMEOUT_MS } = {}) 
     healthCache = { at: Date.now(), value: response.capacidades ?? null }
     return { ok: true, capabilities: response.capacidades, documents: response.documentos }
   } catch (error) {
-    return { ok: false, kind: error.kind }
+    return { ok: false, kind: error.kind, status: error.status, retryAfter: error.retryAfter }
   }
 }
 

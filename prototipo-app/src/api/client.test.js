@@ -330,13 +330,13 @@ describe('checkConnection', () => {
     stubApi({ '/health': 'offline' })
     expect(await checkConnection()).toEqual({ ok: false, kind: 'offline' })
     stubApi({ '/health': 500 })
-    expect(await checkConnection()).toEqual({ ok: false, kind: 'http' })
+    expect(await checkConnection()).toEqual({ ok: false, kind: 'http', status: 500 })
   })
 
   test('health con 503 cuenta como sin conexión', async () => {
     // La API viva pero no lista (sin base, sin documentos, migraciones pendientes) contesta 503 con { ok: false, motivos }.
     stubApi({ '/health': 503 })
-    expect(await checkConnection()).toEqual({ ok: false, kind: 'http' })
+    expect(await checkConnection()).toEqual({ ok: false, kind: 'http', status: 503 })
     resetHealthCache()
     expect(await health({ force: true })).toBeNull()
   })

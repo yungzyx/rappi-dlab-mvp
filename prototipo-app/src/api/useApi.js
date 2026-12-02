@@ -8,6 +8,8 @@ const sameDeps = (a, b) => a.length === b.length && a.every((value, i) => Object
  * - Mientras carga, o si las dependencias cambiaron, `data` y `error` son `null`: nunca se muestra lo de otra llamada.
  * - La respuesta de una llamada vieja (otras dependencias, u otro intento) se ignora, y desmontar también la descarta.
  * - `retry()` vuelve a llamar a `load` con las mismas dependencias.
+ * - `load(signal)` recibe un `AbortSignal` que se aborta cuando su llamada queda vieja (otras dependencias, otro intento
+ *   o desmontar): quien lo pase a la petición la corta en la red. Lo que lance entonces se descarta, como su respuesta.
  * - Con `keepPrevious`, mientras carga la nueva llamada `data` sigue siendo la del último resultado (con `loading`
  *   en true): para listas que se refrescan al escribir y no deben parpadear. El `error` de antes sí se descarta.
  */
@@ -18,10 +20,11 @@ export function useApi(load, deps = [], { keepPrevious = false } = {}) {
 
   useEffect(() => {
     let current = true
+    const controller = new AbortController()
     ;(async () => {
       let outcome
       try {
-        outcome = { data: await load(), error: null }
+        outcome = { data: await load(controller.signal), error: null }
       } catch (error) {
         outcome = { data: null, error }
       }
@@ -29,6 +32,7 @@ export function useApi(load, deps = [], { keepPrevious = false } = {}) {
     })()
     return () => {
       current = false
+      controller.abort()
     }
     // `load` es el de esta vuelta (las pantallas lo pasan en línea): solo `deps` y `retry` piden otra llamada.
     // eslint-disable-next-line react-hooks/exhaustive-deps

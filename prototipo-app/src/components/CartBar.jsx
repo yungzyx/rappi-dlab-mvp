@@ -126,7 +126,7 @@ function CartBaskets({ items }) {
           <ul className="cart-lines">
             {basket.lines.map(({ product, qty }) => (
               <li key={lineKey(product)} className="cart-line">
-                <Img src={product.img} />
+                <Img src={product.img} size={56} />
                 <span className="cart-line-text">
                   <strong>{product.name}</strong>
                   <span className="cart-line-price">{formatPrice(parsePrice(product.price) * qty)}</span>
