@@ -188,7 +188,7 @@ Ningún pedido cancelado cuenta. La fuente se elige y nunca se mezcla: **Simulad
 ├── deploy/                 despliegue en un servidor (compose, Caddy, roles, respaldos, timers) y macos/ (la demo desde un Mac)
 ├── infra/                  infraestructura como código en Oracle Cloud (Terraform, oci/)
 ├── Makefile, scripts/      `make mvp`, `make mvp-check`, `make presentacion` y revisiones del repositorio
-├── .github/                CI (los cuatro subproyectos, `make mvp-check`, el stack de Docker, gitleaks), Dependabot y plantillas
+├── .github/                CI (los cuatro subproyectos, `make mvp-check`, el stack de Docker, gitleaks) y plantillas
 └── CLAUDE.md               convenciones e invariantes del repositorio (para el equipo y para asistentes de código)
 ```
 

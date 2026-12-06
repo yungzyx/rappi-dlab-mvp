@@ -24,7 +24,7 @@ jobs:
 
     services:
       postgres:
-        image: pgvector/pgvector:0.8.7-pg17-trixie  # la de deploy/docker-compose.yml (Dependabot no sube las del CI)
+        image: pgvector/pgvector:0.8.7-pg17-trixie  # la de deploy/docker-compose.yml
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
