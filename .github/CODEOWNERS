@@ -8,3 +8,11 @@
 /rappi-scraper/src/rappi_scraper/storage/migrations/  @yungzyx
 /deploy/                @yungzyx
 /.github/               @yungzyx
+
+# Dependencias: las suben los PR de Dependabot y, si son menores o parches, se fusionan solos con el CI en verde
+# (.github/workflows/dependabot-auto.yml). Sin dueño, para que no pidan revisión.
+/prototipo-app/package.json
+/prototipo-app/package-lock.json
+/dashboard-empresa/package.json
+/dashboard-empresa/package-lock.json
+/rappi-ia/requirements.lock.txt
