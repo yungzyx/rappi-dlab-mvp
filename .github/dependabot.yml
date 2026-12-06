@@ -1,5 +1,6 @@
 # Actualizaciones semanales de dependencias, agrupadas: un PR por ecosistema y carpeta (no uno por paquete), que pasa
-# por el mismo CI. Las actualizaciones mayores llegan aparte, porque suelen pedir cambios de código.
+# por el mismo CI. Las menores y los parches se fusionan solos con el CI en verde (workflows/dependabot-auto.yml); las
+# mayores llegan aparte y esperan revisión, porque suelen pedir cambios de código.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -39,9 +40,6 @@ updates:
       # sympy 1.14.0, que trae torch, pide mpmath<1.4.
       - dependency-name: mpmath
         versions: [">=1.4"]
-      # sentence-transformers 6.1.0 pide huggingface-hub<2.0.0.
-      - dependency-name: huggingface-hub
-        versions: [">=2"]
   - package-ecosystem: pip
     directory: /rappi-scraper
     schedule:
