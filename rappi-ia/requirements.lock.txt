@@ -5,23 +5,23 @@
 # si cambió la librería de embeddings, volver a embeber (la caché de vectores no guarda la versión).
 annotated-doc==0.0.7
 annotated-types==0.8.0
-anthropic==2.14.0
+anthropic==2.17.0
 anyio==4.16.0
 certifi==2026.11.20
 charset-normalizer==3.5.3
 click==8.5.1
 cloudpickle==3.1.3
 docstring_parser==0.18.0
-fastapi==0.165.0
+fastapi==0.165.1
 filelock==4.3.2
 fsspec==2026.9.0
 h11==0.16.0
 hf-xet==1.8.0
 httpcore==1.0.9
-httpcore2==2.16.2
+httpcore2==2.17.1
 httptools==0.9.0
 httpx==0.29.0
-httpx2==2.16.2
+httpx2==2.17.1
 huggingface_hub==2.6.0
 idna==3.20
 iniconfig==2.3.1
@@ -32,7 +32,7 @@ markdown-it-py==4.3.0
 MarkupSafe==3.0.4
 mdurl==0.1.2
 mpmath==1.3.0
-narwhals==2.29.0
+narwhals==2.30.0
 networkx==3.7
 numpy==2.5.5
 packaging==26.4
@@ -48,7 +48,7 @@ Pygments==2.21.0
 pytest==9.2.0
 python-dotenv==1.2.4
 PyYAML==6.0.4
-regex==2026.11.25
+regex==2026.12.2
 requests==2.34.2
 rich==15.0.0
 ruff==0.17.6
@@ -65,7 +65,7 @@ threadpoolctl==3.8.0
 tokenizers==0.23.3
 torch==2.15.0
 tqdm==4.70.1
-transformers==5.24.1
+transformers==5.25.1
 truststore==0.10.5
 typer==0.29.3
 typing-inspection==0.4.5
